@@ -3042,8 +3042,10 @@ homePillScale = repo.homePillScale,
     fun setSelinuxHideEnabled(enabled: Boolean) {
         viewModelScope.launch(Dispatchers.IO) {
             val status = repo.setSelinuxHideEnabled(enabled)
-            repo.execKsudFeatureSave()
-            _uiState.update { it.copy(isSelinuxHideEnabled = enabled) }
+            if (status == 0 || status == -OsConstants.EAGAIN) {
+                repo.execKsudFeatureSave()
+                _uiState.update { it.copy(isSelinuxHideEnabled = enabled) }
+            }
             when (status) {
                 0 -> {}
                 -OsConstants.EAGAIN -> {
