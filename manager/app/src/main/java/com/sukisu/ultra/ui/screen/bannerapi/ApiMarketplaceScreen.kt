@@ -27,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
@@ -81,16 +83,43 @@ fun ApiMarketplaceScreen() {
     }
 
     var previewItem by remember { mutableStateOf<ApiMarketplaceItem?>(null) }
+    var searchText by rememberSaveable { mutableStateOf("") }
+    val searchResults = remember(viewModel.items, searchText) { viewModel.items.matching(searchText) }
 
     ExpressiveScaffold(
         topBar = {
             SearchAppBar(
                 title = { Text(stringResource(R.string.api_marketplace_title)) },
-                searchText = "",
-                onSearchTextChange = {},
-                onClearClick = {},
+                searchText = searchText,
+                onSearchTextChange = { searchText = it },
+                onClearClick = { searchText = "" },
                 snackbarHostState = snackbarHostState,
                 navigationIcon = { TopBarBackButton(onClick = { navigator.pop() }) },
+                searchContent = { bottomPadding, _ ->
+                    if (searchResults.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.api_marketplace_no_matches),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxSize().padding(24.dp),
+                            textAlign = TextAlign.Center,
+                        )
+                    } else {
+                        ApiMarketplaceList(
+                            items = searchResults,
+                            applyingUrl = viewModel.applyingUrl,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(
+                                start = 16.dp,
+                                end = 16.dp,
+                                top = 8.dp,
+                                bottom = 24.dp + bottomPadding,
+                            ),
+                            onPreview = { previewItem = it },
+                            onApply = { viewModel.apply(it) },
+                        )
+                    }
+                },
             )
         },
         snackbarHost = { SnackBarHost(hostState = snackbarHostState) },
@@ -135,20 +164,14 @@ fun ApiMarketplaceScreen() {
                         state = pullToRefreshState,
                         modifier = Modifier.fillMaxSize(),
                     ) {
-                        LazyColumn(
+                        ApiMarketplaceList(
+                            items = items,
+                            applyingUrl = viewModel.applyingUrl,
                             modifier = Modifier.fillMaxSize(),
-                            verticalArrangement = Arrangement.spacedBy(13.dp),
                             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-                        ) {
-                            items(items, key = { it.url }) { item ->
-                                ApiMarketplaceItemCard(
-                                    item = item,
-                                    isApplying = viewModel.applyingUrl == item.url,
-                                    onPreview = { previewItem = item },
-                                    onApply = { viewModel.apply(item) },
-                                )
-                            }
-                        }
+                            onPreview = { previewItem = it },
+                            onApply = { viewModel.apply(it) },
+                        )
                     }
                 }
             }
@@ -203,6 +226,42 @@ fun ApiMarketplaceScreen() {
                 }
             },
         )
+    }
+}
+
+@Composable
+private fun ApiMarketplaceList(
+    items: List<ApiMarketplaceItem>,
+    applyingUrl: String?,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues,
+    onPreview: (ApiMarketplaceItem) -> Unit,
+    onApply: (ApiMarketplaceItem) -> Unit,
+) {
+    LazyColumn(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(13.dp),
+        contentPadding = contentPadding,
+    ) {
+        items(items, key = { it.url }) { item ->
+            ApiMarketplaceItemCard(
+                item = item,
+                isApplying = applyingUrl == item.url,
+                onPreview = { onPreview(item) },
+                onApply = { onApply(item) },
+            )
+        }
+    }
+}
+
+private fun List<ApiMarketplaceItem>.matching(query: String): List<ApiMarketplaceItem> {
+    val text = query.trim()
+    if (text.isEmpty()) return this
+    return filter {
+        it.name.contains(text, ignoreCase = true) ||
+            it.url.contains(text, ignoreCase = true) ||
+            it.description.contains(text, ignoreCase = true) ||
+            it.descriptionEn.contains(text, ignoreCase = true)
     }
 }
 
