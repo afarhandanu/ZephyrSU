@@ -2,12 +2,16 @@ package com.sukisu.ultra.media
 
 import android.app.Application
 import android.content.Context
+import android.content.SharedPreferences
 import android.media.MediaPlayer
 import android.util.Log
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import com.sukisu.ultra.data.repository.SettingsRepositoryImpl
+import com.sukisu.ultra.ui.UiMode
+import com.sukisu.ultra.ui.viewmodel.MainActivityViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -38,14 +42,44 @@ object MusicManager : DefaultLifecycleObserver {
     private val foreground: Boolean
         get() = ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
 
+    // Music plays in the Material interface only, like the wallpaper: Miuix mode stays plain.
+    // Only playback is gated; MusicConfig is never written here, so switching back to Material
+    // brings the music back with the saved settings.
+    private val settings by lazy { SettingsRepositoryImpl() }
+    private var materialUi = true
+    private val uiModeListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == null || key == UI_MODE_KEY) syncUiMode()
+    }
+
     fun init(context: Context) {
         if (initialized || Application.getProcessName() != context.packageName) return
         initialized = true
+        // Read before the lifecycle observer below can start playback.
+        materialUi = isMaterialUi()
+        context.applicationContext
+            .getSharedPreferences(MainActivityViewModel.SETTINGS_PREFS, Context.MODE_PRIVATE)
+            .registerOnSharedPreferenceChangeListener(uiModeListener)
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
     }
 
+    private fun isMaterialUi(): Boolean =
+        runCatching { UiMode.fromValue(settings.uiMode) == UiMode.Material }.getOrDefault(true)
+
+    /** The interface mode switches live, without an activity restart. */
+    private fun syncUiMode() {
+        val material = isMaterialUi()
+        if (material == materialUi) return
+        materialUi = material
+        if (!material) {
+            // Paused like a trip to the background: the request and the position are kept.
+            suspendPlayback()
+        } else if (foreground) {
+            onStart(ProcessLifecycleOwner.get())
+        }
+    }
+
     fun play() {
-        if (!MusicConfig.isMusicEnabled) return
+        if (!MusicConfig.isMusicEnabled || !materialUi) return
         requested = true
         errorState.value = false
         if (player == null) prepare() else if (prepared && foreground) start()
@@ -64,7 +98,7 @@ object MusicManager : DefaultLifecycleObserver {
                 if (player === it) {
                     prepared = true
                     durationState.value = it.duration
-                    if (requested && foreground && MusicConfig.isMusicEnabled) start()
+                    if (requested && foreground && materialUi && MusicConfig.isMusicEnabled) start()
                 }
             }
             current.setOnCompletionListener {
@@ -105,7 +139,11 @@ object MusicManager : DefaultLifecycleObserver {
         playingState.value = false
     }
 
-    fun toggle() { if (requested) pause() else play() }
+    fun toggle() {
+        // Nothing plays in Miuix mode; leave a pending request alone for the switch back.
+        if (!materialUi) return
+        if (requested) pause() else play()
+    }
 
     fun seekTo(position: Int) {
         if (!prepared) return
@@ -129,9 +167,16 @@ object MusicManager : DefaultLifecycleObserver {
     fun updateLooping(looping: Boolean) { runCatching { player?.isLooping = looping } }
 
     fun reload() {
-        val resume = requested || MusicConfig.isAutoPlayEnabled
+        val wasRequested = requested
+        val resume = wasRequested || MusicConfig.isAutoPlayEnabled
         stop()
-        if (MusicConfig.isMusicEnabled && resume && foreground) play()
+        if (!MusicConfig.isMusicEnabled || !resume) return
+        if (!materialUi) {
+            // Keep the request, so the music comes back with the Material interface.
+            requested = wasRequested
+            return
+        }
+        if (foreground) play()
     }
 
     private fun fail(error: Throwable? = null) {
@@ -145,4 +190,6 @@ object MusicManager : DefaultLifecycleObserver {
     }
 
     override fun onStop(owner: LifecycleOwner) { suspendPlayback() }
+
+    private const val UI_MODE_KEY = "ui_mode"
 }
