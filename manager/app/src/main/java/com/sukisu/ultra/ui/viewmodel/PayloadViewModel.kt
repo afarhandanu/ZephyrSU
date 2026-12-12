@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Environment
 import android.provider.OpenableColumns
 import android.util.Log
+import android.widget.Toast
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sukisu.ultra.Natives
@@ -104,7 +105,9 @@ class PayloadViewModel : ViewModel() {
                 kernelBuildInfo = null,
                 arbInfo = null,
                 showKernelInfoDialog = false,
-                showArbDialog = false
+                showArbDialog = false,
+                isInspecting = false,
+                inspectingMessage = ""
             )
         }
     }
@@ -236,6 +239,11 @@ class PayloadViewModel : ViewModel() {
         val session = activeSession ?: return
         val currentPart = _uiState.value.partitions.find { it.item.name == partitionName } ?: return
         if (currentPart.isExtracting) return
+        // A running extraction is not cancelled by starting another one.
+        if (extractJob?.isActive == true) {
+            Toast.makeText(context, R.string.payload_extract_busy, Toast.LENGTH_SHORT).show()
+            return
+        }
         if (!isValidPartitionName(partitionName)) {
             updatePartitionState(partitionName) {
                 it.copy(error = context.getString(R.string.payload_invalid_partition_name, partitionName))
@@ -303,6 +311,10 @@ class PayloadViewModel : ViewModel() {
         }
         val unextracted = _uiState.value.partitions.filter { !it.isExtracted && !it.isExtracting && !it.item.isIncremental }
         if (unextracted.isEmpty()) return
+        if (extractJob?.isActive == true) {
+            Toast.makeText(context, R.string.payload_extract_busy, Toast.LENGTH_SHORT).show()
+            return
+        }
 
         inspectJob?.cancel()
         inspectJob = null
@@ -382,8 +394,7 @@ class PayloadViewModel : ViewModel() {
                 it.copy(
                     isInspecting = false,
                     inspectingMessage = "",
-                    kernelBuildInfo = context.getString(R.string.payload_incremental_warning),
-                    showKernelInfoDialog = true
+                    errorMessage = context.getString(R.string.payload_incremental_warning)
                 )
             }
             return
@@ -397,8 +408,9 @@ class PayloadViewModel : ViewModel() {
                 val targetDir = getTargetOutputDir(session.metadata.sourceName, context)
                 val existingFile = File(targetDir, "$partitionName.img")
                 val isRemote = _uiState.value.remoteUrl != null
+                val extractedHere = isExtractedInSession(partitionName)
                 val versionStr = withContext(Dispatchers.IO) {
-                    if (existingFile.exists() && existingFile.length() > 0) {
+                    if (extractedHere && existingFile.exists() && existingFile.length() > 0) {
                         BootKernelAnalyzer.extractLinuxVersion(existingFile)
                     } else {
                         // Fast path: direct in-memory targeted scan of boot operations
@@ -425,8 +437,13 @@ class PayloadViewModel : ViewModel() {
                     it.copy(
                         isInspecting = false,
                         inspectingMessage = "",
-                        kernelBuildInfo = versionStr ?: context.getString(R.string.payload_kernel_not_found),
-                        showKernelInfoDialog = true
+                        kernelBuildInfo = versionStr,
+                        showKernelInfoDialog = versionStr != null,
+                        errorMessage = if (versionStr == null) {
+                            context.getString(R.string.payload_kernel_not_found)
+                        } else {
+                            it.errorMessage
+                        }
                     )
                 }
             } catch (e: CancellationException) {
@@ -437,8 +454,7 @@ class PayloadViewModel : ViewModel() {
                     it.copy(
                         isInspecting = false,
                         inspectingMessage = "",
-                        kernelBuildInfo = context.getString(R.string.payload_inspect_kernel_failed, e.message ?: ""),
-                        showKernelInfoDialog = true
+                        errorMessage = context.getString(R.string.payload_inspect_kernel_failed, e.message ?: "")
                     )
                 }
             }
@@ -477,8 +493,9 @@ class PayloadViewModel : ViewModel() {
                 val targetDir = getTargetOutputDir(session.metadata.sourceName, context)
                 val existingFile = File(targetDir, "$partitionName.img")
                 val isRemote = _uiState.value.remoteUrl != null
+                val extractedHere = isExtractedInSession(partitionName)
                 val arb = withContext(Dispatchers.IO) {
-                    if (existingFile.exists() && existingFile.length() > 0) {
+                    if (extractedHere && existingFile.exists() && existingFile.length() > 0) {
                         ArbExtractor.extract(existingFile)
                     } else {
                         // Fast path: extract small partition to byte array in memory (1ms)
@@ -577,6 +594,10 @@ class PayloadViewModel : ViewModel() {
     fun dismissLocalDeviceDialog() {
         _uiState.update { it.copy(showLocalDeviceDialog = false, localDeviceInfo = null) }
     }
+
+    // A same-named image left in the output folder by another package must not be read as this one.
+    private fun isExtractedInSession(partitionName: String): Boolean =
+        _uiState.value.partitions.any { it.item.name == partitionName && it.isExtracted }
 
     fun clearError() {
         _uiState.update { it.copy(errorMessage = null) }

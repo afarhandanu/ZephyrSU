@@ -92,6 +92,7 @@ import com.sukisu.ultra.ui.component.material.TopBarBackButton
 import com.sukisu.ultra.ui.component.material.expressiveTopAppBarColors
 import com.sukisu.ultra.ui.navigation3.LocalNavigator
 import com.sukisu.ultra.ui.screen.kerneltools.kernelToolCardColor
+import com.sukisu.ultra.ui.screen.kerneltools.kernelToolCardSupportingColor
 import com.sukisu.ultra.ui.screen.kerneltools.kernelToolSupportingColor
 import com.sukisu.ultra.ui.util.BootKernelAnalyzer
 import com.sukisu.ultra.ui.util.LocalDeviceInspector
@@ -274,7 +275,10 @@ fun PayloadMaterial(
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        KernelToolPanel(innerPadding = PaddingValues(24.dp)) {
+                        KernelToolPanel(
+                            outerPadding = PaddingValues(horizontal = 16.dp),
+                            innerPadding = PaddingValues(24.dp),
+                        ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                                 Spacer(Modifier.height(16.dp))
@@ -1019,7 +1023,7 @@ private fun MetadataCardMaterial(
                     Icon(
                         imageVector = Icons.Outlined.Close,
                         contentDescription = stringResource(R.string.payload_clear_file),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = kernelToolCardSupportingColor()
                     )
                 }
             }
@@ -1031,7 +1035,7 @@ private fun MetadataCardMaterial(
                 Text(
                     text = stringResource(R.string.payload_partition_count, metadata.partitionCount),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = kernelToolCardSupportingColor()
                 )
                 metadata.securityPatchLevel?.let { spl ->
                     Text(
@@ -1049,13 +1053,13 @@ private fun MetadataCardMaterial(
                         Icons.Outlined.Folder,
                         contentDescription = null,
                         modifier = Modifier.size(14.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = kernelToolCardSupportingColor()
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(
                         text = outputDir,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = kernelToolCardSupportingColor(),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1198,7 +1202,7 @@ private fun PartitionItemCardMaterial(
                     Text(
                         text = formattedSize,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = kernelToolCardSupportingColor()
                     )
                 }
 
