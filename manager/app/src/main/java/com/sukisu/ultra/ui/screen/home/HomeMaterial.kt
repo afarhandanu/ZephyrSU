@@ -181,6 +181,13 @@ fun HomePagerMaterial(
             if (state.showRootWarning) {
                 WarningCard(customText(CustomTextKey.HOME_WARN_ROOT_FAILED))
             }
+            if (state.pendingReboot.isNotEmpty()) {
+                WarningCard(
+                    message = stringResource(R.string.pending_reboot_card_title, state.pendingReboot.size),
+                    level = WarningLevel.Notice,
+                    onClick = rememberPendingRebootDialog(state.pendingReboot),
+                )
+            }
             if (state.isPreviewMode && !state.hideHomeWarnings) {
                 WarningCard(customText(CustomTextKey.HOME_WARN_PREVIEW_MODE), level = WarningLevel.Notice)
             }
