@@ -75,7 +75,7 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sukisu.ultra.R
 import com.sukisu.ultra.ui.screen.kerneltools.KernelTool
-import com.sukisu.ultra.ui.screen.kerneltools.KernelToolSwitchAction
+import com.sukisu.ultra.ui.screen.kerneltools.KernelToolMiuixTopAppBar
 import com.sukisu.ultra.ui.component.ScrollToTopOnChange
 import com.sukisu.ultra.ui.component.SearchStatus
 import com.sukisu.ultra.ui.component.miuix.SearchBarFake
@@ -252,7 +252,8 @@ fun PayloadMiuix(
                         )
                     }
                 } else {
-                    MiuixTopAppBar(
+                    KernelToolMiuixTopAppBar(
+                        tool = KernelTool.Payload,
                         color = barColor,
                         title = stringResource(R.string.payload_extract_title),
                         scrollBehavior = scrollBehavior,
@@ -270,7 +271,6 @@ fun PayloadMiuix(
                             }
                         },
                         actions = {
-                            KernelToolSwitchAction(KernelTool.Payload)
                             MiuixIconButton(onClick = {
                                 filePickerLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
                             }) {
