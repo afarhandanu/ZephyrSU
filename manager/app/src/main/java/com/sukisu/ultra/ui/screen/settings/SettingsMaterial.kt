@@ -418,11 +418,12 @@ fun SettingPagerMaterial(
                     add {
                         // M5.3: only the layouts that exist are offered — Circle (Nova home)
                         // and GridUI. Focus/Dashboard/Stats are not ported yet.
-                        val supportedHomeLayouts = listOf(HomeLayoutStyle.CIRCLE, HomeLayoutStyle.GRID)
+                        val supportedHomeLayouts = listOf(HomeLayoutStyle.CIRCLE, HomeLayoutStyle.GRID, HomeLayoutStyle.BENTO)
                         val homeLayoutItems = supportedHomeLayouts.map { style ->
                             stringResource(
                                 when (style) {
                                     HomeLayoutStyle.GRID -> R.string.settings_home_layout_grid
+                                    HomeLayoutStyle.BENTO -> R.string.settings_home_layout_bento
                                     else -> R.string.settings_home_layout_circle
                                 }
                             )
