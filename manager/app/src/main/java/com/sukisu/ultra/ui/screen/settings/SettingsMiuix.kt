@@ -114,6 +114,7 @@ import com.sukisu.ultra.ui.util.customText
 import com.sukisu.ultra.ui.util.rememberBlurBackdrop
 import com.sukisu.ultra.ui.viewmodel.MainPageRequest
 import kotlinx.coroutines.delay
+import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.TopAppBar
@@ -695,7 +696,7 @@ fun SettingPagerMiuix(
                                     .fillMaxWidth(),
                                 colors = backgroundAwareCardColors(),
                             ) {
-                                Column {
+                                Column(modifier = Modifier.padding(BasicComponentDefaults.InsideMargin)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Icon(
                                             Icons.Rounded.Warning,
