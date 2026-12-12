@@ -157,7 +157,10 @@ fun parseFeatureChanges(json: String): List<FeatureChange> {
     for (i in 0 until array.length()) {
         val item = array.optJSONObject(i) ?: continue
         changes += FeatureChange(
-            name = item.optString("feature"),
+            // ksud writes the feature name under "name"; never leave the label empty.
+            name = item.optString("name")
+                .ifBlank { item.optString("feature") }
+                .ifBlank { if (item.has("id")) "#${item.optLong("id")}" else "unknown" },
             expected = item.optLong("expected"),
             actual = item.optLong("actual"),
         )
