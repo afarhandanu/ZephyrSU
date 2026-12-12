@@ -73,6 +73,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sukisu.ultra.R
+import com.sukisu.ultra.ui.screen.kerneltools.KernelTool
+import com.sukisu.ultra.ui.screen.kerneltools.KernelToolSwitchAction
 import com.sukisu.ultra.ui.component.ScrollToTopOnChange
 import com.sukisu.ultra.ui.component.SearchStatus
 import com.sukisu.ultra.ui.component.miuix.SearchBarFake
@@ -263,6 +265,7 @@ fun PayloadMiuix(
                             }
                         },
                         actions = {
+                            KernelToolSwitchAction(KernelTool.Payload)
                             MiuixIconButton(onClick = {
                                 filePickerLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
                             }) {

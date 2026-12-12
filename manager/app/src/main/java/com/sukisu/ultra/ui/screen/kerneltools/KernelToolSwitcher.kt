@@ -54,6 +54,10 @@ import com.sukisu.ultra.data.model.HomeLayoutStyle
 import com.sukisu.ultra.ui.navigation3.LocalNavigator
 import com.sukisu.ultra.ui.navigation3.Route
 import com.sukisu.ultra.ui.screen.home.LocalHomeLayoutStyle
+import com.sukisu.ultra.ui.theme.MiuixSkinMaterialTheme
+import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
+import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /*
  * Kernel tool switcher, after MidoriSU (midori01/KernelSU, 4a8d23978 and 07f2033b8).
@@ -156,11 +160,7 @@ fun KernelToolTitle(
 
 @Composable
 private fun KernelToolTitleDropdown(currentTool: KernelTool) {
-    val context = LocalContext.current
-    val navigator = LocalNavigator.current
     var showMenu by remember { mutableStateOf(false) }
-    // The open tool is always listed, even one the Home tile would not offer.
-    val tools = KernelToolSelection.available.let { if (currentTool in it) it else it + currentTool }
 
     Box {
         Row(
@@ -184,51 +184,85 @@ private fun KernelToolTitleDropdown(currentTool: KernelTool) {
             )
         }
 
-        DropdownMenuPopup(
-            expanded = showMenu,
-            onDismissRequest = { showMenu = false },
-        ) {
-            DropdownMenuGroup(shapes = MenuDefaults.groupShapes()) {
-                tools.forEachIndexed { index, tool ->
-                    val isSelected = tool == currentTool
-                    SelectableDropdownMenuItem(
-                        selected = isSelected,
-                        onClick = {
-                            showMenu = false
-                            if (tool != currentTool) {
-                                KernelToolSelection.select(context, tool)
-                                navigator.replace(tool.route)
-                            }
-                        },
-                        text = {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
+        KernelToolMenu(currentTool, showMenu) { showMenu = false }
+    }
+}
+
+/**
+ * The kernel tool switch for a top bar whose title is a plain string (the native Miuix pages):
+ * an arrow button in the bar's actions that opens the same menu. Draws nothing unless BentoUI
+ * is the selected home layout.
+ */
+@Composable
+fun KernelToolSwitchAction(tool: KernelTool) {
+    if (LocalHomeLayoutStyle.current != HomeLayoutStyle.BENTO) return
+    var showMenu by remember { mutableStateOf(false) }
+    Box {
+        MiuixIconButton(onClick = { showMenu = true }) {
+            MiuixIcon(
+                imageVector = Icons.Rounded.KeyboardArrowDown,
+                contentDescription = stringResource(R.string.kernel_tools_title),
+                tint = MiuixTheme.colorScheme.onSurface,
+            )
+        }
+        // The menu is a Material one; the Miuix skin provides no Material theme.
+        MiuixSkinMaterialTheme {
+            KernelToolMenu(tool, showMenu) { showMenu = false }
+        }
+    }
+}
+
+@Composable
+private fun KernelToolMenu(currentTool: KernelTool, expanded: Boolean, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val navigator = LocalNavigator.current
+    // The open tool is always listed, even one the Home tile would not offer.
+    val tools = KernelToolSelection.available.let { if (currentTool in it) it else it + currentTool }
+
+    DropdownMenuPopup(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+    ) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShapes()) {
+            tools.forEachIndexed { index, tool ->
+                val isSelected = tool == currentTool
+                SelectableDropdownMenuItem(
+                    selected = isSelected,
+                    onClick = {
+                        onDismiss()
+                        if (tool != currentTool) {
+                            KernelToolSelection.select(context, tool)
+                            navigator.replace(tool.route)
+                        }
+                    },
+                    text = {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = tool.icon,
+                                contentDescription = null,
+                                modifier = Modifier.size(MenuDefaults.LeadingIconSize),
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Text(
+                                text = stringResource(tool.label),
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (isSelected) {
+                                Spacer(Modifier.width(8.dp))
                                 Icon(
-                                    imageVector = tool.icon,
+                                    imageVector = Icons.Filled.Check,
                                     contentDescription = null,
-                                    modifier = Modifier.size(MenuDefaults.LeadingIconSize),
+                                    modifier = Modifier.size(16.dp),
                                 )
-                                Spacer(Modifier.width(12.dp))
-                                Text(
-                                    text = stringResource(tool.label),
-                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                if (isSelected) {
-                                    Spacer(Modifier.width(8.dp))
-                                    Icon(
-                                        imageVector = Icons.Filled.Check,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp),
-                                    )
-                                }
                             }
-                        },
-                        shapes = MenuDefaults.itemShape(index = index, count = tools.size),
-                    )
-                }
+                        }
+                    },
+                    shapes = MenuDefaults.itemShape(index = index, count = tools.size),
+                )
             }
         }
     }
