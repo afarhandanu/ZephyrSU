@@ -78,6 +78,8 @@
     <string name="wallpaper_bar_shade_summary">How strong the light or dark shade behind the top and bottom bars is — 0% removes it</string>
     <string name="wallpaper_bar_border">Bottom bar border</string>
     <string name="wallpaper_bar_border_summary">Shape of the line above the bottom bar — tap to change</string>
+    <string name="wallpaper_dock_content_fade">Fade content above the docked bar</string>
+    <string name="wallpaper_dock_content_fade_summary">Page content fades out above the pinned bottom bar instead of showing through its icons and labels</string>
     <string name="wallpaper_bar_border_none">None</string>
     <string name="wallpaper_bar_border_line">Line</string>
     <string name="wallpaper_bar_border_dashed">Dashed</string>

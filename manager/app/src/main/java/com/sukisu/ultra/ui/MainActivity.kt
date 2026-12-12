@@ -18,6 +18,10 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -115,6 +119,7 @@ import com.sukisu.ultra.ui.screen.wallpaper.WallpaperGalleryScreen
 import com.sukisu.ultra.ui.screen.wallpaper.WallpaperScreen
 import com.sukisu.ultra.wallpaper.LocalWallpaperPage
 import com.sukisu.ultra.wallpaper.WallpaperBackgroundLayer
+import com.sukisu.ultra.wallpaper.LocalFolkWallpaperTokens
 import com.sukisu.ultra.wallpaper.WallpaperConfig
 import com.sukisu.ultra.wallpaper.WallpaperManager
 import com.sukisu.ultra.ui.screen.about.AboutScreen
@@ -784,6 +789,9 @@ val LocalMainPagerState = staticCompositionLocalOf<MainPagerState> { error("Loca
 
 @RequiresApi(Build.VERSION_CODES.Q)
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
+/** Height over which page content fades out above a docked bottom bar in wallpaper mode. */
+private val DockedBarContentFade = 16.dp
+
 @Composable
 fun MainScreen(
     initialPage: Int = 0,
@@ -1124,7 +1132,39 @@ fun MainScreen(
                     // transparent for the FinaSU wallpaper, not only Nova's custom background.
                     containerColor = if (isBackgroundActive()) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer
                 ) { innerPadding ->
-                    pagerContent(innerPadding.calculateBottomPadding())
+                    val bottomPadding = innerPadding.calculateBottomPadding()
+                    // A docked bar is translucent over the wallpaper, so page content scrolling
+                    // underneath showed through its icons and labels. Fade the content out just
+                    // above the bar and draw none of it behind the bar.
+                    val fadeUnderDockedBar = materialBottomBarDocked &&
+                        WallpaperConfig.dockContentFade &&
+                        LocalFolkWallpaperTokens.current != null
+                    Box(
+                        modifier = if (fadeUnderDockedBar) {
+                            Modifier
+                                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                                .drawWithContent {
+                                    drawContent()
+                                    val barTop = size.height - bottomPadding.toPx()
+                                    val fadeStart = barTop - DockedBarContentFade.toPx()
+                                    if (barTop > 0f && fadeStart > 0f && size.height > 0f) {
+                                        drawRect(
+                                            brush = Brush.verticalGradient(
+                                                0f to Color.Black,
+                                                fadeStart / size.height to Color.Black,
+                                                barTop / size.height to Color.Transparent,
+                                                1f to Color.Transparent,
+                                            ),
+                                            blendMode = BlendMode.DstIn,
+                                        )
+                                    }
+                                }
+                        } else {
+                            Modifier
+                        }
+                    ) {
+                        pagerContent(bottomPadding)
+                    }
                 }
 
                 UiMode.Miuix -> Scaffold(
