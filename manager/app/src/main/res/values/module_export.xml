@@ -3,4 +3,5 @@
     <string name="export_module_as_zip">Export as ZIP</string>
     <string name="export_module_success">Module %s exported successfully</string>
     <string name="export_module_failed">Failed to export module: %s</string>
+    <string name="export_module_invalid_id">invalid module ID %s</string>
 </resources>

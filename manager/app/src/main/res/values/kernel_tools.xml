@@ -136,6 +136,7 @@
     <string name="payload_url_dialog_hint">https://.../full_ota.zip or payload.bin</string>
     <string name="payload_url_dialog_title">Remote OTA URL</string>
     <string name="payload_extract_failed">Extraction failed</string>
+    <string name="payload_out_of_memory">Not enough memory to read this payload</string>
     <string name="payload_inspect_arb_failed">Failed to inspect ARB: %1$s</string>
     <string name="payload_inspect_kernel_failed">Failed to inspect boot kernel: %1$s</string>
     <string name="payload_invalid_partition_name">Invalid partition name: %1$s</string>

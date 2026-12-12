@@ -53,7 +53,16 @@ fun rememberModuleExport(module: Module): ModuleExportState {
     }
     return ModuleExportState(
         busy = busy,
-        export = {
+        export = export@{
+            val id = currentModule.id
+            if (!ModuleExportHelper.isValidModuleId(id)) {
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.export_module_failed, context.getString(R.string.export_module_invalid_id, id)),
+                    Toast.LENGTH_LONG,
+                ).show()
+                return@export
+            }
             val cleanVersion = currentModule.version.replace(Regex("[^a-zA-Z0-9._-]"), "_").trim('_')
             launcher.launch("ZephyrSU_${currentModule.id}_${cleanVersion}.zip")
         },

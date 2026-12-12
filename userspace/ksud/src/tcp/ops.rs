@@ -86,6 +86,18 @@ impl Paths {
         Ok(load(&self.data.join("config.json"))?.unwrap_or_default())
     }
 
+    /// The saved settings for a change. A file that no longer parses counts as empty, so the
+    /// change goes through and its save replaces the broken file.
+    fn config_for_update(&self) -> Result<Config> {
+        match self.config() {
+            Err(err) if err.is::<serde_json::Error>() => {
+                log::warn!("TCP tuning: replacing unreadable settings: {err:#}");
+                Ok(Config::default())
+            }
+            result => result,
+        }
+    }
+
     fn available(&self) -> Result<Vec<String>> {
         let path = self
             .sysctl
@@ -225,7 +237,7 @@ impl Paths {
     pub fn set(&self, key: Key, value: &str) -> Result<()> {
         let _guard = lock(&self.data, false)?;
         self.validate(key, value)?;
-        let mut config = self.config()?;
+        let mut config = self.config_for_update()?;
         let baseline = self.capture_baseline()?;
         ensure!(
             baseline.values.contains_key(key.name()),
@@ -262,10 +274,7 @@ impl Paths {
 
     pub fn reset(&self, keys: &[Key]) -> Result<()> {
         let _guard = lock(&self.data, false)?;
-        let mut config = match self.config() {
-            Err(err) if keys == Key::ALL && err.is::<serde_json::Error>() => Config::default(),
-            result => result?,
-        };
+        let mut config = self.config_for_update()?;
         let baseline = self.baseline().ok();
         let mut errors = Vec::new();
         for &key in keys {
@@ -296,7 +305,7 @@ impl Paths {
         let config = if let Some(wanted) = self.selection()?
             && self.available()?.contains(&wanted)
         {
-            let mut config = self.config()?;
+            let mut config = self.config_for_update()?;
             config.congestion = Some(wanted);
             Some(config)
         } else {

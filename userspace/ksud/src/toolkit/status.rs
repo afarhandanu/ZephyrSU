@@ -6,8 +6,14 @@ use crate::{ksu_uapi, ksucalls};
 use anyhow::{Context, Result, ensure};
 use serde::Serialize;
 use std::fs;
+use std::io::Read;
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, Stdio};
+use std::thread;
+use std::time::{Duration, Instant};
+
+/// `zygiskd status` asks a daemon; a daemon that does not answer must not hang the status call.
+const ZYGISKD_TIMEOUT: Duration = Duration::from_secs(2);
 
 /// KSU_GET_INFO_FLAG_LKM | KSU_GET_INFO_FLAG_LATE_LOAD | KSU_GET_INFO_FLAG_PR_BUILD,
 /// same value as KSU_VERSION_SPOOF_FLAGS_EDITABLE in uapi/extension.h.
@@ -108,24 +114,39 @@ fn zygisknext_enforces() -> bool {
 }
 
 fn zygisknext_status(module: &Path) -> Option<bool> {
-    let output = Command::new(module.join("bin/zygiskd"))
+    let mut child = Command::new(module.join("bin/zygiskd"))
         .arg("status")
-        .output()
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
         .ok()?;
-    if !output.status.success() {
+    let deadline = Instant::now() + ZYGISKD_TIMEOUT;
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) if Instant::now() < deadline => thread::sleep(Duration::from_millis(20)),
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return None;
+            }
+        }
+    };
+    if !status.success() {
         return None;
     }
-    String::from_utf8_lossy(&output.stdout)
-        .lines()
-        .find_map(|line| {
-            let (_, value) = line.split_once("enforce_denylist")?;
-            let n = value
-                .split(|c: char| !c.is_ascii_digit())
-                .find(|s| !s.is_empty())?
-                .parse::<u32>()
-                .ok()?;
-            Some(n != 0)
-        })
+    let mut stdout = Vec::new();
+    child.stdout.take()?.read_to_end(&mut stdout).ok()?;
+    String::from_utf8_lossy(&stdout).lines().find_map(|line| {
+        let (_, value) = line.split_once("enforce_denylist")?;
+        let n = value
+            .split(|c: char| !c.is_ascii_digit())
+            .find(|s| !s.is_empty())?
+            .parse::<u32>()
+            .ok()?;
+        Some(n != 0)
+    })
 }
 
 /// Which Zygisk implementation is likely handling the module umount.
