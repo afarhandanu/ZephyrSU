@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material.icons.rounded.Backup
@@ -131,6 +132,10 @@ fun ToolsMiuix(
 
                     NetIsolateSectionMiuix(
                         onOpen = actions.onOpenNetIsolate
+                    )
+
+                    KernelToolsSectionMiuix(
+                        onOpen = actions.onOpenKernelTools
                     )
 
                     AllowlistBackupSectionMiuix(
@@ -291,6 +296,31 @@ private fun KmodRegistrySectionMiuix(
                     imageVector = Icons.Outlined.Memory,
                     modifier = Modifier.padding(end = 6.dp),
                     contentDescription = stringResource(R.string.kernel_modules),
+                    tint = colorScheme.onBackground
+                )
+            },
+            onClick = onOpen
+        )
+    }
+}
+
+@Composable
+private fun KernelToolsSectionMiuix(
+    onOpen: () -> Unit,
+) {
+    AppCard(
+        modifier = Modifier
+            .padding(top = 12.dp)
+            .fillMaxWidth(),
+    ) {
+        ArrowPreference(
+            title = stringResource(R.string.kernel_tools_title),
+            summary = stringResource(R.string.kernel_tools_summary),
+            startAction = {
+                Icon(
+                    imageVector = Icons.Outlined.Terminal,
+                    modifier = Modifier.padding(end = 6.dp),
+                    contentDescription = stringResource(R.string.kernel_tools_title),
                     tint = colorScheme.onBackground
                 )
             },

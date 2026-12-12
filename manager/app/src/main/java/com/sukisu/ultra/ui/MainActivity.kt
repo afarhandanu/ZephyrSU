@@ -145,7 +145,9 @@ import com.sukisu.ultra.ui.screen.home.LocalSupportLinksCustom
 import com.sukisu.ultra.ui.screen.home.LocalSupportLinksStyle
 import com.sukisu.ultra.ui.screen.home.SupportLinksCustomContent
 import com.sukisu.ultra.ui.screen.install.InstallScreen
+import com.sukisu.ultra.ui.screen.dmesg.DmesgScreen
 import com.sukisu.ultra.ui.screen.kernelmodules.KernelModulesScreen
+import com.sukisu.ultra.ui.screen.kerneltools.KernelToolsScreen
 import com.sukisu.ultra.ui.screen.kpm.KpmScreen
 import com.sukisu.ultra.ui.screen.module.ModulePager
 import com.sukisu.ultra.ui.screen.modulerepo.ModuleRepoDetailScreen
@@ -575,6 +577,8 @@ class MainActivity : FragmentActivity() {
                                 entry<Route.NetIsolate>(swipeDismiss = swipeDismiss)  { NetIsolateScreen() }
                                 entry<Route.BackupList>(swipeDismiss = swipeDismiss)  { BackupListScreen() }
                                 entry<Route.KernelModules>(swipeDismiss = swipeDismiss)  { KernelModulesScreen() }
+                                entry<Route.KernelTools>(swipeDismiss = swipeDismiss) { KernelToolsScreen() }
+                                entry<Route.Dmesg>(swipeDismiss = swipeDismiss) { DmesgScreen() }
                                 entry<Route.DynamicManagers>(swipeDismiss = swipeDismiss) { DynamicManagersScreen() }
                                 entry<Route.Extensions>(swipeDismiss = swipeDismiss) { ExtensionsScreen() }
                                 entry<Route.CpuSpoof>(swipeDismiss = swipeDismiss) { CpuSpoofScreen() }

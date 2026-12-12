@@ -118,6 +118,9 @@ fun ToolsScreen() {
         onOpenNetIsolate = {
             navigator.push(Route.NetIsolate)
         },
+        onOpenKernelTools = {
+            navigator.push(Route.KernelTools)
+        },
     )
 
     val state = ToolsUiState(

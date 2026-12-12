@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material.icons.rounded.Backup
@@ -100,6 +101,10 @@ fun ToolsMaterial(
                         onOpen = actions.onOpenNetIsolate
                     )
 
+                    KernelToolsSectionMaterial(
+                        onOpen = actions.onOpenKernelTools
+                    )
+
                     AllowlistBackupSectionMaterial(
                         onBackup = actions.onBackupAllowlist,
                         onRestore = actions.onRestoreAllowlist
@@ -153,6 +158,28 @@ private fun KernelModulesSectionMaterial(
                     IconTile(
                         Icons.Rounded.Memory,
                         title,
+                    )
+                },
+                onClick = onOpen,
+            )
+        })
+    )
+}
+
+@Composable
+private fun KernelToolsSectionMaterial(
+    onOpen: () -> Unit,
+) {
+    SegmentedColumn(
+        modifier = Modifier.padding(top = 12.dp),
+        content = listOf({
+            SegmentedListItem(
+                headlineContent = { Text(stringResource(R.string.kernel_tools_title)) },
+                supportingContent = { Text(stringResource(R.string.kernel_tools_summary)) },
+                leadingContent = {
+                    IconTile(
+                        Icons.Outlined.Terminal,
+                        stringResource(R.string.kernel_tools_title),
                     )
                 },
                 onClick = onOpen,
