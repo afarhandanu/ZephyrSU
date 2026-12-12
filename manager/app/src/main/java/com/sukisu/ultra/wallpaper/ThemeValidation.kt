@@ -90,7 +90,7 @@ internal object ThemeValidation {
             "colorContrast" to setOf("STANDARD", "MEDIUM", "HIGH"),
             "statsTopLayout" to setOf("list", "grid"),
             "fontMode" to setOf("app", "system", "custom"),
-            "homeLayoutStyle" to setOf("kernelsu", "circle", "focus", "dashboard_ui", "stats", "default", "sign"),
+            "homeLayoutStyle" to setOf("kernelsu", "circle", "focus", "dashboard_ui", "stats", "bento", "default", "sign"),
             "soundEffectScope" to setOf("global", "bottom_bar"),
         )
         enums.filterKeys(json::has).forEach { (key, values) ->

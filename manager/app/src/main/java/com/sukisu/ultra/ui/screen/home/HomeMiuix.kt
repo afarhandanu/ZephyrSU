@@ -158,6 +158,8 @@ fun HomePagerMiuix(
                                 superuserCount = state.superuserCount ?: 0,
                                 moduleEnabledCount = state.moduleCount ?: 0,
                             )
+                        } else if (layout == HomeLayoutStyle.BENTO) {
+                            BentoHomeContent(state = state, actions = actions)
                         } else {
                             StatusCard(
                                 state = state,
@@ -220,7 +222,7 @@ fun HomePagerMiuix(
                                 AiFeatureBridge.HomeCard(onOpenChat = actions.onOpenAi)
                             }
                         }
-                        if (layout != HomeLayoutStyle.GRID) {
+                        if (layout != HomeLayoutStyle.GRID && layout != HomeLayoutStyle.BENTO) {
                             StatsRow(state = state, actions = actions)
                         }
                         InfoCard(

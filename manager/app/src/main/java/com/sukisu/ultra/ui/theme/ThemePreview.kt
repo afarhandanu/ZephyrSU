@@ -201,7 +201,8 @@ private fun previewAppSettings(json: JSONObject, current: AppSettings): AppSetti
 }
 
 private fun previewHomeLayout(json: JSONObject): String? = when (json.optString("homeLayoutStyle")) {
-    HomeLayoutStyle.GRID, HomeLayoutStyle.FOCUS, HomeLayoutStyle.DASHBOARD, HomeLayoutStyle.STATS ->
+    HomeLayoutStyle.GRID, HomeLayoutStyle.FOCUS, HomeLayoutStyle.DASHBOARD, HomeLayoutStyle.STATS,
+    HomeLayoutStyle.BENTO ->
         json.getString("homeLayoutStyle")
     HomeLayoutStyle.CIRCLE, "default", "sign" -> HomeLayoutStyle.CIRCLE
     else -> null

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_home_layout_bento">BentoUI</string>
+    <string name="bento_version">Version %1$s</string>
+    <string name="bento_kernel_tools_summary">Logs, symbols, config, crash analyzer</string>
+    <string name="bento_system_health">System health</string>
+    <string name="bento_system_health_summary">Tap to check crash logs.</string>
+</resources>

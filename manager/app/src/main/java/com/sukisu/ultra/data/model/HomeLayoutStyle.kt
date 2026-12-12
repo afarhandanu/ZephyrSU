@@ -23,6 +23,9 @@ object HomeLayoutStyle {
     /** The counters-first home built around the superuser and module tallies. */
     const val STATS = "stats"
 
+    /** The bento tile home: a wide status tile over count and tool tiles. */
+    const val BENTO = "bento"
+
     /** Layout used when the preference is missing or holds an unsupported token. */
     const val DEFAULT = CIRCLE
 
@@ -32,6 +35,7 @@ object HomeLayoutStyle {
         FOCUS -> FOCUS
         DASHBOARD -> DASHBOARD
         STATS -> STATS
+        BENTO -> BENTO
         CIRCLE -> CIRCLE
         else -> DEFAULT
     }
@@ -43,5 +47,5 @@ object HomeLayoutStyle {
     fun usesMetrics(value: String): Boolean = value == FOCUS || value == STATS
 
     /** Every supported token, in display order. */
-    val supported: List<String> = listOf(CIRCLE, GRID, FOCUS, DASHBOARD, STATS)
+    val supported: List<String> = listOf(CIRCLE, GRID, FOCUS, DASHBOARD, STATS, BENTO)
 }

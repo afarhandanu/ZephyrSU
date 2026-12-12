@@ -397,6 +397,7 @@ internal object HomeLayoutAsset : ThemedAsset {
             HomeLayoutStyle.FOCUS -> HomeLayoutStyle.FOCUS
             HomeLayoutStyle.DASHBOARD -> HomeLayoutStyle.DASHBOARD
             HomeLayoutStyle.STATS -> HomeLayoutStyle.STATS
+            HomeLayoutStyle.BENTO -> HomeLayoutStyle.BENTO
             HomeLayoutStyle.CIRCLE, "default", "sign" -> HomeLayoutStyle.CIRCLE
             else -> return
         }
