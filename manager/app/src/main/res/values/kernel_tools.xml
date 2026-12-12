@@ -23,4 +23,23 @@
     <string name="kallsyms_reload">Reload</string>
     <string name="kallsyms_share">Share</string>
     <string name="kallsyms_copied">Symbol copied</string>
+    <string name="kconfig_title" translatable="false">Kconfig</string>
+    <string name="kconfig_summary">View and search the running kernel\'s build config</string>
+    <string name="kconfig_search">Search kernel config…</string>
+    <string name="kconfig_filter_all">All</string>
+    <string name="kconfig_filter_other">Other</string>
+    <string name="kconfig_item_count">%1$d items</string>
+    <string name="kconfig_empty">No kernel config found. This kernel may not expose /proc/config.gz.</string>
+    <string name="kconfig_reload">Reload</string>
+    <string name="kconfig_share">Share</string>
+    <string name="kconfig_copied">Config copied</string>
+    <string name="kconfig_cat_susfs" translatable="false">SUSFS</string>
+    <string name="kconfig_cat_kernelsu" translatable="false">KernelSU</string>
+    <string name="kconfig_cat_kprobes_ftrace" translatable="false">Kprobes / Ftrace</string>
+    <string name="kconfig_cat_security_lsm">Security / LSM</string>
+    <string name="kconfig_cat_networking">Networking</string>
+    <string name="kconfig_cat_filesystems_block">Filesystems / Block</string>
+    <string name="kconfig_cat_drivers">Drivers</string>
+    <string name="kconfig_cat_cpu_scheduler">CPU / Scheduler</string>
+    <string name="kconfig_cat_other">Other</string>
 </resources>
