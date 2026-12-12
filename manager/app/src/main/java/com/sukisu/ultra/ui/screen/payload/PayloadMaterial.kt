@@ -177,7 +177,11 @@ fun PayloadMaterial(
                     },
                     actions = {
                         if (uiState.partitions.isNotEmpty()) {
-                            IconButton(onClick = { viewModel.extractAll(context) }) {
+                            if (uiState.partitions.any { it.isExtracting }) {
+                                IconButton(onClick = viewModel::cancelExtraction) {
+                                    Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.payload_stop_extracting))
+                                }
+                            } else IconButton(onClick = { viewModel.extractAll(context) }) {
                                 Icon(
                                     Icons.Outlined.FileDownload,
                                     contentDescription = stringResource(R.string.payload_extract_all)
@@ -381,6 +385,10 @@ fun PayloadMaterial(
             onExtract = {
                 viewModel.selectPartition(null)
                 viewModel.extractPartition(partition.item.name, context)
+            },
+            onStop = {
+                viewModel.selectPartition(null)
+                viewModel.cancelExtraction()
             },
             onInspectKernel = {
                 viewModel.selectPartition(null)
@@ -906,6 +914,7 @@ private fun PayloadListContentMaterial(
             PartitionItemCardMaterial(
                 state = partitionState,
                 onExtract = { viewModel.extractPartition(partitionState.item.name, context) },
+                onStop = viewModel::cancelExtraction,
                 onClick = { viewModel.selectPartition(partitionState) },
                 onInspectKernel = { viewModel.inspectBootKernel(partitionState.item.name, context) },
                 onInspectArb = { viewModel.inspectXblConfigArb(partitionState.item.name, context) }
@@ -1099,6 +1108,7 @@ private fun MetadataCardMaterial(
 private fun PartitionItemCardMaterial(
     state: PartitionState,
     onExtract: () -> Unit,
+    onStop: () -> Unit,
     onClick: () -> Unit,
     onInspectKernel: () -> Unit,
     onInspectArb: () -> Unit,
@@ -1208,11 +1218,21 @@ private fun PartitionItemCardMaterial(
 
                 when {
                     state.isExtracting -> {
-                        CircularProgressIndicator(
-                            progress = { state.progress },
-                            modifier = Modifier.size(28.dp),
-                            strokeWidth = 3.dp
-                        )
+                        IconButton(onClick = onStop) {
+                            Box(contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator(
+                                    progress = { state.progress },
+                                    modifier = Modifier.size(28.dp),
+                                    strokeWidth = 3.dp
+                                )
+                                Icon(
+                                    imageVector = Icons.Outlined.Close,
+                                    contentDescription = stringResource(R.string.payload_stop_extracting),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                        }
                     }
                     state.isExtracted -> {
                         Icon(
@@ -1338,6 +1358,7 @@ private fun PartitionDetailDialogMaterial(
     partition: PartitionState,
     onDismiss: () -> Unit,
     onExtract: () -> Unit,
+    onStop: () -> Unit,
     onInspectKernel: () -> Unit,
     onInspectArb: () -> Unit,
 ) {
@@ -1450,8 +1471,8 @@ private fun PartitionDetailDialogMaterial(
             }
         },
         confirmButton = {
-            Button(onClick = onExtract) {
-                Text(stringResource(R.string.payload_extract))
+            Button(onClick = if (partition.isExtracting) onStop else onExtract) {
+                Text(stringResource(if (partition.isExtracting) R.string.payload_stop else R.string.payload_extract))
             }
         },
         dismissButton = {

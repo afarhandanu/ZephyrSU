@@ -290,11 +290,16 @@ class PayloadViewModel : ViewModel() {
                 }
             } catch (e: CancellationException) {
                 outFile.delete()
-                updatePartitionState(partitionName) { it.copy(isExtracting = false) }
+                markExtractionStopped(partitionName)
                 throw e
             } catch (e: Exception) {
-                Log.e("PayloadViewModel", "extractPartition failed for $partitionName", e)
                 outFile.delete()
+                // A download cut off by cancelExtraction fails with an I/O error, not a cancellation.
+                if (!isActive) {
+                    markExtractionStopped(partitionName)
+                    throw CancellationException()
+                }
+                Log.e("PayloadViewModel", "extractPartition failed for $partitionName", e)
                 updatePartitionState(partitionName) {
                     it.copy(isExtracting = false, error = e.message ?: ksuApp.getString(R.string.payload_extract_failed))
                 }
@@ -358,16 +363,35 @@ class PayloadViewModel : ViewModel() {
                     }
                 } catch (e: CancellationException) {
                     outFile.delete()
-                    updatePartitionState(pName) { it.copy(isExtracting = false) }
+                    markExtractionStopped(pName)
                     throw e
                 } catch (e: Exception) {
-                    Log.e("PayloadViewModel", "extractAll failed for $pName", e)
                     outFile.delete()
+                    if (!isActive) {
+                        markExtractionStopped(pName)
+                        throw CancellationException()
+                    }
+                    Log.e("PayloadViewModel", "extractAll failed for $pName", e)
                     updatePartitionState(pName) {
                         it.copy(isExtracting = false, error = e.message ?: ksuApp.getString(R.string.payload_extract_failed))
                     }
                 }
             }
+        }
+    }
+
+    /** Stops the running extraction, single or Extract All; the partial image is deleted by the job. */
+    fun cancelExtraction() {
+        val job = extractJob
+        if (job?.isActive != true) return
+        // The row stays marked as extracting until the job has deleted its partial file,
+        // so the same partition cannot be started again before that.
+        job.cancel()
+        // Stop the download in flight too, unless a load or inspection shares the client.
+        if (_uiState.value.remoteUrl != null &&
+            loadJob?.isActive != true && inspectJob?.isActive != true
+        ) {
+            viewModelScope.launch(Dispatchers.IO) { httpClient.dispatcher.cancelAll() }
         }
     }
 
@@ -611,6 +635,13 @@ class PayloadViewModel : ViewModel() {
 
     fun clearError() {
         _uiState.update { it.copy(errorMessage = null) }
+    }
+
+    // Back to idle, not an error; the partial file is gone, so it no longer counts as extracted.
+    private fun markExtractionStopped(partitionName: String) {
+        updatePartitionState(partitionName) {
+            it.copy(isExtracting = false, isExtracted = false, progress = 0f, progressText = "")
+        }
     }
 
     private fun updatePartitionState(partitionName: String, update: (PartitionState) -> PartitionState) {

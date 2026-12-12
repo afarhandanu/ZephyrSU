@@ -102,6 +102,8 @@
     <string name="payload_extract_summary">Extract partition images from an OTA package and inspect kernel and anti-rollback info</string>
     <string name="payload_extracted">Extracted</string>
     <string name="payload_extracting">Extracting…</string>
+    <string name="payload_stop">Stop</string>
+    <string name="payload_stop_extracting">Stop extracting</string>
     <string name="payload_extract_busy">Another extraction is still running</string>
     <string name="payload_hash">SHA-256 Hash</string>
     <string name="payload_incremental_cannot_extract">Incremental partitions cannot be extracted without the base firmware image.</string>
