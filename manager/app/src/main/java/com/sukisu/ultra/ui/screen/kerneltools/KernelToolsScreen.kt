@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.outlined.DataObject
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -49,6 +50,7 @@ private val kernelToolEntries = listOf(
     KernelToolEntry(R.string.dmesg_title, R.string.dmesg_summary, Icons.Outlined.Terminal, Route.Dmesg),
     KernelToolEntry(R.string.kallsyms_title, R.string.kallsyms_summary, Icons.Outlined.DataObject, Route.Kallsyms),
     KernelToolEntry(R.string.kconfig_title, R.string.kconfig_summary, Icons.Outlined.Tune, Route.Kconfig),
+    KernelToolEntry(R.string.crash_analyzer_title, R.string.crash_analyzer_summary, Icons.Outlined.BugReport, Route.CrashLog),
 )
 
 @Composable
