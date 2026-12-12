@@ -3,6 +3,7 @@
     <string name="settings_home_layout_bento">BentoUI</string>
     <string name="bento_active_superusers">Active Superusers</string>
     <string name="bento_active_modules">Active Modules</string>
+    <string name="bento_loaded_kpm">Loaded KPM modules</string>
     <string name="bento_kernel_tool">Quick Kernel Tool</string>
     <string name="bento_kernel_tool_previous">Previous kernel tool</string>
     <string name="bento_kernel_tool_next">Next kernel tool</string>
