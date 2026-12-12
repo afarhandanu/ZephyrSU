@@ -272,6 +272,26 @@ impl Paths {
         Ok(())
     }
 
+    /// Whether a saved selection differs from the live value. `None` when nothing is selected
+    /// (or the settings cannot be read), so there is nothing to watch.
+    pub fn pending(&self) -> Option<bool> {
+        let config = self.config().ok()?;
+        let module = self.module_enabled();
+        let mut selected = false;
+        let mut differs = false;
+        for key in Key::ALL {
+            if key == Key::Congestion && module {
+                continue;
+            }
+            if let Some(value) = config.selected(key) {
+                selected = true;
+                let current = read_value(&self.sysctl.join(key.sysctl())).ok();
+                differs |= current.is_some_and(|current| current != value);
+            }
+        }
+        selected.then_some(differs)
+    }
+
     pub fn reset(&self, keys: &[Key]) -> Result<()> {
         let _guard = lock(&self.data, false)?;
         let mut config = self.config_for_update()?;

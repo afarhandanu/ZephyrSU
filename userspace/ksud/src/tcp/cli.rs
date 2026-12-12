@@ -16,6 +16,9 @@ pub enum TcpCommands {
     Apply,
     /// Import the tcp_congestion module selection and disable the module
     ImportModule,
+    /// Re-check the saved settings for a short time after boot
+    #[command(hide = true)]
+    BootGuard,
 }
 
 pub fn run_tcp(cmd: TcpCommands) -> Result<()> {
@@ -30,5 +33,9 @@ pub fn run_tcp(cmd: TcpCommands) -> Result<()> {
         TcpCommands::Reset { key } => paths.reset(&[key.parse()?]),
         TcpCommands::Apply => boot::apply(&paths, false),
         TcpCommands::ImportModule => paths.import_module(),
+        TcpCommands::BootGuard => {
+            boot::guard(&paths);
+            Ok(())
+        }
     }
 }

@@ -343,6 +343,12 @@ pub fn on_boot_completed() {
         warn!("could not clear the completed mount guard: {error:#}");
     }
 
+    // Saved TCP tuning can be overwritten after post-fs-data (ROM init, or a kernel
+    // that re-asserts its own default); a short detached re-check puts it back.
+    if !is_safe_mode() {
+        crate::tcp::boot::on_boot_completed();
+    }
+
     run_stage("boot-completed", ScriptWait::NoWait);
 }
 
