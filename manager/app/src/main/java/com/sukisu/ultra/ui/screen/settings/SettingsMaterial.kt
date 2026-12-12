@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.Palette
 import com.sukisu.ultra.ui.component.Storefront
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Policy
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Timer
@@ -794,6 +795,23 @@ fun SettingPagerMaterial(
                                 onCheckedChange = {
                                     modulePreflash = it
                                     com.sukisu.ultra.ui.util.setModulePreflashEnabled(preflashContext, it)
+                                }
+                            )
+                        },
+                        {
+                            // Apply compatible modules without a reboot (ported from MidoriSU). Off by default.
+                            val hotInstallContext = androidx.compose.ui.platform.LocalContext.current
+                            var moduleAutoHotInstall by remember {
+                                mutableStateOf(com.sukisu.ultra.ui.util.isModuleAutoHotInstallEnabled(hotInstallContext))
+                            }
+                            SegmentedSwitchItem(
+                                icon = Icons.Filled.Bolt,
+                                title = stringResource(R.string.settings_module_auto_hot_install),
+                                summary = stringResource(R.string.settings_module_auto_hot_install_summary),
+                                checked = moduleAutoHotInstall,
+                                onCheckedChange = {
+                                    moduleAutoHotInstall = it
+                                    com.sukisu.ultra.ui.util.setModuleAutoHotInstallEnabled(hotInstallContext, it)
                                 }
                             )
                         },

@@ -27,4 +27,6 @@
     <string name="module_preflash_inspect_failed">Failed to inspect module package. Proceed with caution only if you trust the source.</string>
     <string name="module_preflash_by_author">by %1$s</string>
     <string name="module_preflash_unknown_author">Unknown</string>
+    <string name="settings_module_auto_hot_install">Apply compatible modules instantly</string>
+    <string name="settings_module_auto_hot_install_summary">Modules with nothing that waits for boot take effect right after installing, without a reboot</string>
 </resources>

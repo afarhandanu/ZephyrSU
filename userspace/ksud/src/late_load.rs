@@ -126,6 +126,9 @@ pub fn run(
         warn!("prune modules failed: {e}");
     }
 
+    // The modules whose boot stages run from here on, for automatic hot installs
+    crate::hot_install::record_active_modules();
+
     if let Err(e) = restorecon::restorecon() {
         warn!("restorecon failed: {e}");
     }
