@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sukisu.ultra.ui.screen.kerneltools.KernelTool
+import com.sukisu.ultra.ui.screen.kerneltools.KernelToolPanel
 import com.sukisu.ultra.ui.screen.kerneltools.KernelToolTitle
 import com.sukisu.ultra.R
 import com.sukisu.ultra.ui.LocalUiMode
@@ -140,25 +142,32 @@ private fun BootFlashContent() {
                 )
             }
             Spacer(Modifier.height(16.dp))
-            Text(
-                text = imageName ?: stringResource(R.string.flash_boot_img_none_selected),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Spacer(Modifier.height(12.dp))
-            OutlinedButton(
+            KernelToolPanel(
                 modifier = Modifier.fillMaxWidth(),
-                onClick = {
-                    pickImage.launch(Intent(Intent.ACTION_GET_CONTENT).apply {
-                        type = "*/*"
-                        putExtra(
-                            Intent.EXTRA_MIME_TYPES,
-                            arrayOf("application/octet-stream", "application/x-raw-disk-image", "application/x-disk-image", "*/*")
-                        )
-                        addCategory(Intent.CATEGORY_OPENABLE)
-                    })
-                },
+                innerPadding = PaddingValues(16.dp),
             ) {
-                Text(stringResource(R.string.flash_boot_img_select))
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = imageName ?: stringResource(R.string.flash_boot_img_none_selected),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedButton(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            pickImage.launch(Intent(Intent.ACTION_GET_CONTENT).apply {
+                                type = "*/*"
+                                putExtra(
+                                    Intent.EXTRA_MIME_TYPES,
+                                    arrayOf("application/octet-stream", "application/x-raw-disk-image", "application/x-disk-image", "*/*")
+                                )
+                                addCategory(Intent.CATEGORY_OPENABLE)
+                            })
+                        },
+                    ) {
+                        Text(stringResource(R.string.flash_boot_img_select))
+                    }
+                }
             }
             Spacer(Modifier.height(8.dp))
             Button(

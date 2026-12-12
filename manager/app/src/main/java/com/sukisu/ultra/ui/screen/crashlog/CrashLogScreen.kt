@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sukisu.ultra.ui.screen.kerneltools.KernelTool
+import com.sukisu.ultra.ui.screen.kerneltools.KernelToolPanel
 import com.sukisu.ultra.ui.screen.kerneltools.KernelToolTitle
 import com.sukisu.ultra.R
 import com.sukisu.ultra.ui.LocalUiMode
@@ -62,6 +63,7 @@ import com.sukisu.ultra.ui.component.material.ExpressiveScaffold
 import com.sukisu.ultra.ui.component.material.TopBarBackButton
 import com.sukisu.ultra.ui.component.material.expressiveTopAppBarColors
 import com.sukisu.ultra.ui.navigation3.LocalNavigator
+import com.sukisu.ultra.ui.screen.kerneltools.kernelToolSupportingColor
 import com.sukisu.ultra.ui.theme.MiuixSkinMaterialTheme
 import com.sukisu.ultra.ui.util.CrashLogHelper
 import com.sukisu.ultra.ui.util.PanicAnalysis
@@ -184,94 +186,97 @@ private fun CrashLogContent() {
             )
         },
     ) { innerPadding ->
-        Column(
+        KernelToolPanel(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
+            outerPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 8.dp),
         ) {
-            val error = uiState.errorMessage
-            when {
-                uiState.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-
-                error != null -> CrashLogMessage(
-                    stringResource(R.string.crash_error_title),
-                    error,
-                )
-
-                selected == null -> CrashLogMessage(
-                    stringResource(R.string.crash_empty_sources),
-                    stringResource(R.string.crash_empty_desc),
-                )
-
-                else -> {
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
-                    ) {
-                        items(uiState.availableSources) { source ->
-                            FilterChip(
-                                selected = source.id == selected.id,
-                                onClick = { viewModel.selectSource(source) },
-                                label = { Text(source.name) },
-                            )
-                        }
+            Column(modifier = Modifier.fillMaxSize()) {
+                val error = uiState.errorMessage
+                when {
+                    uiState.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
                     }
-                    CrashAnalysisCard(
-                        analysis = analysis,
-                        onJump = {
-                            // The crash line index refers to the unfiltered log.
-                            viewModel.setSearchQuery("")
-                            scope.launch { listState.scrollToItem(analysis.panicLineIndex.coerceAtLeast(0)) }
-                        },
+
+                    error != null -> CrashLogMessage(
+                        stringResource(R.string.crash_error_title),
+                        error,
                     )
-                    OutlinedTextField(
-                        value = uiState.searchQuery,
-                        onValueChange = viewModel::setSearchQuery,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        singleLine = true,
-                        leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                        placeholder = { Text(stringResource(R.string.crash_search)) },
+
+                    selected == null -> CrashLogMessage(
+                        stringResource(R.string.crash_empty_sources),
+                        stringResource(R.string.crash_empty_desc),
                     )
-                    Text(
-                        text = stringResource(R.string.crash_lines_count, uiState.filteredLines.size) +
-                            "  ·  " + stringResource(selected.sourceType.labelRes),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    )
-                    val unfiltered = uiState.searchQuery.isBlank()
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    ) {
-                        itemsIndexed(uiState.filteredLines) { index, line ->
-                            val isCrashLine = unfiltered && analysis.hasPanic && index == analysis.panicLineIndex
-                            Text(
-                                text = line,
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 11.sp,
-                                lineHeight = 15.sp,
-                                color = if (isCrashLine) {
-                                    MaterialTheme.colorScheme.onErrorContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onSurface
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(
-                                        if (isCrashLine) MaterialTheme.colorScheme.errorContainer else Color.Transparent
-                                    )
-                                    .combinedClickable(
-                                        onClick = {},
-                                        onLongClick = { copyCrashLine(context, line) },
-                                    )
-                                    .padding(vertical = 2.dp),
-                            )
+
+                    else -> {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                        ) {
+                            items(uiState.availableSources) { source ->
+                                FilterChip(
+                                    selected = source.id == selected.id,
+                                    onClick = { viewModel.selectSource(source) },
+                                    label = { Text(source.name) },
+                                )
+                            }
+                        }
+                        CrashAnalysisCard(
+                            analysis = analysis,
+                            onJump = {
+                                // The crash line index refers to the unfiltered log.
+                                viewModel.setSearchQuery("")
+                                scope.launch { listState.scrollToItem(analysis.panicLineIndex.coerceAtLeast(0)) }
+                            },
+                        )
+                        OutlinedTextField(
+                            value = uiState.searchQuery,
+                            onValueChange = viewModel::setSearchQuery,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            singleLine = true,
+                            leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                            placeholder = { Text(stringResource(R.string.crash_search)) },
+                        )
+                        Text(
+                            text = stringResource(R.string.crash_lines_count, uiState.filteredLines.size) +
+                                "  ·  " + stringResource(selected.sourceType.labelRes),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = kernelToolSupportingColor(),
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        )
+                        val unfiltered = uiState.searchQuery.isBlank()
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        ) {
+                            itemsIndexed(uiState.filteredLines) { index, line ->
+                                val isCrashLine = unfiltered && analysis.hasPanic && index == analysis.panicLineIndex
+                                Text(
+                                    text = line,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 11.sp,
+                                    lineHeight = 15.sp,
+                                    color = if (isCrashLine) {
+                                        MaterialTheme.colorScheme.onErrorContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(
+                                            if (isCrashLine) MaterialTheme.colorScheme.errorContainer else Color.Transparent
+                                        )
+                                        .combinedClickable(
+                                            onClick = {},
+                                            onLongClick = { copyCrashLine(context, line) },
+                                        )
+                                        .padding(vertical = 2.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -362,7 +367,7 @@ private fun CrashLogMessage(title: String, text: String) {
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = kernelToolSupportingColor(),
             modifier = Modifier.padding(top = 8.dp),
         )
     }
