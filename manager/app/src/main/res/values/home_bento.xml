@@ -5,4 +5,14 @@
     <string name="bento_kernel_tools_summary">Logs, symbols, config, crash analyzer</string>
     <string name="bento_system_health">System health</string>
     <string name="bento_system_health_summary">Tap to check crash logs.</string>
+    <string name="bento_crash_detected">Crash detected</string>
+    <string name="bento_view_crash">Tap to inspect the crash log.</string>
+    <string name="bento_smart_pill_crash">Crash log found, tap to analyze</string>
+    <string name="bento_smart_pill_update">ZephyrSU %1$s update available</string>
+    <string name="bento_device_specs">Device and system</string>
+    <string name="bento_android">Android version</string>
+    <string name="bento_hook_type">Hook type</string>
+    <string name="bento_copy_report">Copy report</string>
+    <string name="bento_report_copied">Report copied to clipboard</string>
+    <string name="bento_report_title">ZephyrSU report</string>
 </resources>
