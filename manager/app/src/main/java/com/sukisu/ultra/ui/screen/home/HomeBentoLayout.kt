@@ -58,6 +58,7 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.SystemUpdate
@@ -71,6 +72,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -99,8 +101,10 @@ import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
 import com.sukisu.ultra.Natives
 import com.sukisu.ultra.R
+import com.sukisu.ultra.ui.LocalMainPagerState
 import com.sukisu.ultra.ui.LocalUiMode
 import com.sukisu.ultra.ui.UiMode
+import com.sukisu.ultra.ui.component.bottombar.BottomBarDestination
 import com.sukisu.ultra.ui.component.dialog.rememberConfirmDialog
 import com.sukisu.ultra.ui.component.material.SegmentedColumn
 import com.sukisu.ultra.ui.component.material.SegmentedListItem
@@ -108,16 +112,22 @@ import com.sukisu.ultra.ui.component.material.TonalCard
 import com.sukisu.ultra.ui.component.statustag.StatusTag
 import com.sukisu.ultra.ui.navigation3.LocalNavigator
 import com.sukisu.ultra.ui.navigation3.Route
+import com.sukisu.ultra.ui.screen.kerneltools.KernelToolPanel
 import com.sukisu.ultra.ui.screen.kerneltools.KernelToolSelection
 import com.sukisu.ultra.ui.screen.kerneltools.KernelToolSusIcon
+import com.sukisu.ultra.ui.theme.LocalCardBackgroundAlpha
 import com.sukisu.ultra.ui.theme.MiuixSkinMaterialTheme
 import com.sukisu.ultra.ui.util.CrashLogHelper
 import com.sukisu.ultra.ui.util.CustomTextKey
+import com.sukisu.ultra.ui.util.LocalCustomTexts
 import com.sukisu.ultra.ui.util.customText
 import com.sukisu.ultra.ui.util.drawPainterCover
+import com.sukisu.ultra.ui.util.formatCustomText
 import com.sukisu.ultra.ui.util.getRootShell
 import com.sukisu.ultra.ui.util.getSuSFSStatus
 import com.sukisu.ultra.ui.util.getSuSFSVersion
+import com.sukisu.ultra.wallpaper.LocalFolkWallpaperTokens
+import com.sukisu.ultra.wallpaper.WallpaperConfig
 import com.topjohnwu.superuser.ShellUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -291,7 +301,17 @@ private data class BentoPillData(
     val onClick: (() -> Unit)? = null,
 )
 
-/** One line above the status card for the thing that needs attention first; hidden otherwise. */
+/** The user's custom text for [key] when one is set (Settings > Custom text), [default] otherwise. */
+@Composable
+private fun bentoText(key: CustomTextKey, default: String, vararg args: Any): String {
+    val custom = LocalCustomTexts.current[key.key]
+    return if (custom.isNullOrBlank()) default else formatCustomText(custom, args.toList())
+}
+
+/**
+ * The lines above the status card, one per thing that needs attention, most urgent first:
+ * panic, root warning, manager update, CI build, driver update. Hidden when there is nothing.
+ */
 @Composable
 private fun BentoSmartPill(
     state: HomeUiState,
@@ -306,126 +326,183 @@ private fun BentoSmartPill(
         ciInfo.versionCode > state.currentManagerVersionCode
     // The loaded LKM driver is older than the one this manager carries.
     val hasDriverUpdate = !state.hideHomeWarnings && state.showLkmUpdate && state.showFullStatus
+    // The health tile shows the panic first, so pending reboots move up here while one is unread.
+    val pending = state.pendingReboot
+    val hasPendingPill = hasCrash && pending.isNotEmpty()
 
-    val visible = hasCrash || hasRootWarn || hasAppUpdate || hasCiUpdate || hasDriverUpdate
     val updateDialog = rememberConfirmDialog(onConfirm = { actions.onReleaseUpdateClick() })
     val ciDialog = rememberConfirmDialog(onConfirm = actions.onCiUpdateClick)
+    val showPendingRebootDialog = rememberPendingRebootDialog(pending)
     val changelogTitle = stringResource(R.string.module_changelog)
     val updateText = stringResource(R.string.module_update)
 
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn() + expandVertically(),
-        exit = shrinkVertically() + fadeOut(),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        val pillData = when {
-            hasCrash -> BentoPillData(
-                icon = Icons.Rounded.BugReport,
-                text = stringResource(R.string.bento_smart_pill_panic),
-                containerColor = MaterialTheme.colorScheme.errorContainer,
-                contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                onClick = onOpenCrashLog,
+    val pills = buildList {
+        if (hasCrash) {
+            add(
+                BentoPillData(
+                    icon = Icons.Rounded.BugReport,
+                    text = stringResource(R.string.bento_smart_pill_panic),
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    onClick = onOpenCrashLog,
+                )
             )
-
-            hasRootWarn -> BentoPillData(
-                icon = Icons.Rounded.Warning,
-                text = stringResource(R.string.grant_root_failed),
-                containerColor = MaterialTheme.colorScheme.errorContainer,
-                contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                onClick = null,
+        }
+        if (hasRootWarn) {
+            add(
+                BentoPillData(
+                    icon = Icons.Rounded.Warning,
+                    text = customText(CustomTextKey.HOME_WARN_ROOT_FAILED),
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    onClick = null,
+                )
             )
-
-            hasAppUpdate -> BentoPillData(
-                icon = Icons.Rounded.SystemUpdate,
-                text = stringResource(R.string.bento_smart_pill_update, state.latestVersionInfo.versionCode.toString()),
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                onClick = {
-                    when {
-                        state.ciUpdateBusy -> Unit
-                        state.latestVersionInfo.changelog.isEmpty() -> actions.onReleaseUpdateClick()
-                        else -> updateDialog.showConfirm(
-                            title = changelogTitle,
-                            content = state.latestVersionInfo.changelog,
-                            markdown = true,
-                            confirm = updateText,
-                        )
-                    }
-                },
-            )
-
-            hasCiUpdate -> BentoPillData(
-                icon = Icons.Rounded.SystemUpdate,
-                text = if (state.ciUpdateBusy) {
-                    stringResource(R.string.bento_smart_pill_ci_busy)
-                } else {
-                    stringResource(R.string.bento_smart_pill_ci_update, ciInfo.versionCode.toString())
-                },
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                onClick = {
-                    if (!state.ciUpdateBusy) {
-                        if (ciInfo.changelog.isEmpty()) {
-                            actions.onCiUpdateClick()
-                        } else {
-                            ciDialog.showConfirm(
+        }
+        if (hasAppUpdate) {
+            add(
+                BentoPillData(
+                    icon = Icons.Rounded.SystemUpdate,
+                    text = bentoText(
+                        CustomTextKey.HOME_UPDATE_NEW_VERSION,
+                        stringResource(
+                            R.string.bento_smart_pill_update,
+                            state.latestVersionInfo.versionCode.toString(),
+                        ),
+                        state.latestVersionInfo.versionCode,
+                    ),
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    onClick = {
+                        when {
+                            state.ciUpdateBusy -> Unit
+                            state.latestVersionInfo.changelog.isEmpty() -> actions.onReleaseUpdateClick()
+                            else -> updateDialog.showConfirm(
                                 title = changelogTitle,
-                                content = ciInfo.changelog,
+                                content = state.latestVersionInfo.changelog,
                                 markdown = true,
                                 confirm = updateText,
                             )
                         }
-                    }
-                },
-            )
-
-            else -> BentoPillData(
-                icon = Icons.Rounded.SystemUpdate,
-                text = stringResource(
-                    R.string.bento_smart_pill_driver_update,
-                    state.currentManagerVersionCode.toString(),
-                ),
-                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                onClick = actions.onInstallClick,
+                    },
+                )
             )
         }
+        if (hasCiUpdate) {
+            add(
+                BentoPillData(
+                    icon = Icons.Rounded.SystemUpdate,
+                    text = if (state.ciUpdateBusy) {
+                        bentoText(
+                            CustomTextKey.HOME_CI_UPDATE_BUSY,
+                            stringResource(R.string.bento_smart_pill_ci_busy),
+                        )
+                    } else {
+                        bentoText(
+                            CustomTextKey.HOME_CI_UPDATE_AVAILABLE,
+                            stringResource(R.string.bento_smart_pill_ci_update, ciInfo.versionCode.toString()),
+                            ciInfo.versionCode,
+                        )
+                    },
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    onClick = {
+                        if (!state.ciUpdateBusy) {
+                            if (ciInfo.changelog.isEmpty()) {
+                                actions.onCiUpdateClick()
+                            } else {
+                                ciDialog.showConfirm(
+                                    title = changelogTitle,
+                                    content = ciInfo.changelog,
+                                    markdown = true,
+                                    confirm = updateText,
+                                )
+                            }
+                        }
+                    },
+                )
+            )
+        }
+        if (hasDriverUpdate) {
+            add(
+                BentoPillData(
+                    icon = Icons.Rounded.SystemUpdate,
+                    text = bentoText(
+                        CustomTextKey.HOME_WARN_LKM_UPDATE,
+                        stringResource(
+                            R.string.bento_smart_pill_driver_update,
+                            state.currentManagerVersionCode.toString(),
+                        ),
+                    ),
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    onClick = actions.onInstallClick,
+                )
+            )
+        }
+        if (hasPendingPill) {
+            add(
+                BentoPillData(
+                    icon = Icons.Rounded.RestartAlt,
+                    text = stringResource(R.string.pending_reboot_card_title, pending.size),
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    onClick = showPendingRebootDialog,
+                )
+            )
+        }
+    }
 
-        TonalCard(
+    AnimatedVisibility(
+        visible = pills.isNotEmpty(),
+        enter = fadeIn() + expandVertically(),
+        exit = shrinkVertically() + fadeOut(),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            shape = BentoPillShape,
-            containerColor = pillData.containerColor,
-            contentColor = pillData.contentColor,
-            onClick = pillData.onClick,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            pills.forEach { pillData -> BentoPill(pillData) }
+        }
+    }
+}
+
+@Composable
+private fun BentoPill(pillData: BentoPillData) {
+    TonalCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = BentoPillShape,
+        containerColor = pillData.containerColor,
+        contentColor = pillData.contentColor,
+        onClick = pillData.onClick,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = pillData.icon,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+                tint = pillData.contentColor,
+            )
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = pillData.text,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
+            )
+            if (pillData.onClick != null) {
                 Icon(
-                    imageVector = pillData.icon,
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                     contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = pillData.contentColor,
+                    modifier = Modifier.size(18.dp),
+                    tint = pillData.contentColor.copy(alpha = 0.7f),
                 )
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    text = pillData.text,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f),
-                )
-                if (pillData.onClick != null) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = pillData.contentColor.copy(alpha = 0.7f),
-                    )
-                }
             }
         }
     }
@@ -439,7 +516,8 @@ private fun BentoHeroCard(
     oemUnlock: String,
 ) {
     val ksuActive = state.ksuVersion != null
-    val notInstalled = !ksuActive && state.kernelVersion.isGKI()
+    // Same rule as CircleUI: any kernel new enough to carry the driver gets the Install entry.
+    val notInstalled = !ksuActive && state.kernelVersion.isSupported()
 
     val workingMode = when {
         !ksuActive -> ""
@@ -469,177 +547,203 @@ private fun BentoHeroCard(
     }
     val contentColor = if (hasPhoto) Color.White else contentColorFor(containerColor)
     val canClickCard = !state.isLateLoadMode && (ksuActive || notInstalled)
+    // The home card photo settings, as on the CircleUI card: they only apply while it works.
+    val hideStatusText = ksuActive && hasPhoto && state.hideHomeCardStatusText
+    val hideDecoration = ksuActive && hasPhoto && state.hideHomeCardDecoration
+    // The Working-card opacity slider (Settings > Wallpaper > Work card), as on the CircleUI
+    // card: it multiplies the alpha the card already has, so the default 1.0 changes nothing.
+    val workCardOpacity = WallpaperConfig.workingCardOpacity
+    val cardBackgroundAlpha = LocalCardBackgroundAlpha.current
 
-    TonalCard(
-        modifier = if (cardImagePainter != null) {
-            Modifier
-                .fillMaxWidth()
-                .clip(BentoHeroShape)
-                .drawPainterCover(cardImagePainter)
-        } else {
-            Modifier.fillMaxWidth()
-        },
-        shape = BentoHeroShape,
-        containerColor = if (hasPhoto) Color.Transparent else containerColor,
-        contentColor = contentColor,
-        onClick = if (canClickCard) actions.onInstallClick else null,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                // A dark veil keeps the status text readable on any photo.
-                .then(if (hasPhoto) Modifier.background(Color.Black.copy(alpha = 0.35f)) else Modifier)
-                .padding(horizontal = 18.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    CompositionLocalProvider(LocalCardBackgroundAlpha provides cardBackgroundAlpha * workCardOpacity) {
+        TonalCard(
+            modifier = if (cardImagePainter != null) {
+                Modifier
+                    .fillMaxWidth()
+                    .clip(BentoHeroShape)
+                    .drawPainterCover(cardImagePainter)
+            } else {
+                Modifier.fillMaxWidth()
+            },
+            shape = BentoHeroShape,
+            containerColor = if (hasPhoto) {
+                Color.Transparent
+            } else {
+                containerColor.copy(alpha = containerColor.alpha * workCardOpacity)
+            },
+            contentColor = contentColor,
+            onClick = if (canClickCard) actions.onInstallClick else null,
         ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
+            // The tags and buttons inside keep the normal card alpha.
+            CompositionLocalProvider(LocalCardBackgroundAlpha provides cardBackgroundAlpha) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        // A dark veil keeps the status text readable on any photo.
+                        .then(if (hasPhoto) Modifier.background(Color.Black.copy(alpha = 0.35f)) else Modifier)
+                        .padding(horizontal = 18.dp, vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    val statusIcon = when {
-                        ksuActive -> Icons.Rounded.CheckCircle
-                        notInstalled -> Icons.Rounded.Warning
-                        else -> Icons.Rounded.Block
-                    }
-                    val statusIconTint = when {
-                        hasPhoto -> Color.White
-                        ksuActive -> MaterialTheme.colorScheme.primary
-                        notInstalled -> MaterialTheme.colorScheme.tertiary
-                        else -> MaterialTheme.colorScheme.error
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .background(color = statusIconTint.copy(alpha = 0.14f), shape = CircleShape),
-                        contentAlignment = Alignment.Center,
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Icon(
-                            imageVector = statusIcon,
-                            contentDescription = null,
-                            modifier = Modifier.size(26.dp),
-                            tint = statusIconTint,
-                        )
-                    }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            val statusIcon = when {
+                                ksuActive -> Icons.Rounded.CheckCircle
+                                notInstalled -> Icons.Rounded.Warning
+                                else -> Icons.Rounded.Block
+                            }
+                            val statusIconTint = when {
+                                hasPhoto -> Color.White
+                                ksuActive -> MaterialTheme.colorScheme.primary
+                                notInstalled -> MaterialTheme.colorScheme.tertiary
+                                else -> MaterialTheme.colorScheme.error
+                            }
 
-                    Spacer(Modifier.width(14.dp))
+                            if (!hideDecoration) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .background(color = statusIconTint.copy(alpha = 0.14f), shape = CircleShape),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        imageVector = statusIcon,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(26.dp),
+                                        tint = statusIconTint,
+                                    )
+                                }
 
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = stringResource(
-                                    when {
-                                        ksuActive -> R.string.home_working
-                                        notInstalled -> R.string.home_not_installed
-                                        else -> R.string.home_unsupported
+                                Spacer(Modifier.width(14.dp))
+                            }
+
+                            if (!hideStatusText) Column(modifier = Modifier.weight(1f)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = when {
+                                            ksuActive -> customText(CustomTextKey.HOME_STATUS_WORKING)
+                                            notInstalled -> stringResource(R.string.home_not_installed)
+                                            else -> stringResource(R.string.home_unsupported)
+                                        },
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = contentColor,
+                                    )
+                                    if (oemUnlock.isNotEmpty()) {
+                                        Spacer(Modifier.width(8.dp))
+                                        val unlocked = oemUnlock == "Unlocked"
+                                        Icon(
+                                            imageVector = if (unlocked) Icons.Rounded.LockOpen else Icons.Rounded.Lock,
+                                            contentDescription = stringResource(
+                                                if (unlocked) R.string.bento_oem_unlocked else R.string.bento_oem_locked
+                                            ),
+                                            modifier = Modifier.size(18.dp),
+                                            tint = contentColor.copy(alpha = 0.6f),
+                                        )
                                     }
-                                ),
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = contentColor,
-                            )
-                            if (oemUnlock.isNotEmpty()) {
-                                Spacer(Modifier.width(8.dp))
-                                val unlocked = oemUnlock == "Unlocked"
-                                Icon(
-                                    imageVector = if (unlocked) Icons.Rounded.LockOpen else Icons.Rounded.Lock,
-                                    contentDescription = stringResource(
-                                        if (unlocked) R.string.bento_oem_unlocked else R.string.bento_oem_locked
-                                    ),
-                                    modifier = Modifier.size(18.dp),
-                                    tint = contentColor.copy(alpha = 0.6f),
-                                )
+                                }
+
+                                if (ksuActive) {
+                                    val uapi = state.kernelUAPIVersion?.toRoman() ?: "N"
+                                    Text(
+                                        text = stringResource(R.string.home_working_version, "${state.ksuVersion}-$uapi"),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = contentColor.copy(alpha = 0.75f),
+                                    )
+                                } else {
+                                    Text(
+                                        text = if (notInstalled) {
+                                            customText(CustomTextKey.HOME_STATUS_INSTALL_HINT)
+                                        } else {
+                                            stringResource(R.string.home_unsupported_reason)
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = contentColor.copy(alpha = 0.75f),
+                                    )
+                                }
                             }
                         }
 
-                        if (ksuActive) {
-                            val uapi = state.kernelUAPIVersion?.toRoman() ?: "N"
-                            Text(
-                                text = stringResource(R.string.home_working_version, "${state.ksuVersion}-$uapi"),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = contentColor.copy(alpha = 0.75f),
-                            )
-                        } else {
-                            Text(
-                                text = stringResource(
-                                    if (notInstalled) R.string.home_click_to_install
-                                    else R.string.home_unsupported_reason
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = contentColor.copy(alpha = 0.75f),
-                            )
-                        }
-                    }
-                }
-
-                if (ksuActive && (workingMode.isNotEmpty() || state.isSafeMode || state.isLateLoadMode)) {
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        if (workingMode.isNotEmpty()) {
-                            StatusTag(
-                                label = workingMode,
-                                contentColor = MaterialTheme.colorScheme.onPrimary,
-                                backgroundColor = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                        if (state.isSafeMode) {
-                            StatusTag(
-                                label = stringResource(R.string.safe_mode),
-                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                                backgroundColor = MaterialTheme.colorScheme.errorContainer,
-                            )
-                        }
-                        if (state.isLateLoadMode) {
-                            StatusTag(
-                                label = stringResource(R.string.jailbreak_mode),
-                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                                backgroundColor = MaterialTheme.colorScheme.errorContainer,
-                            )
-                        }
-                    }
-                }
-
-                if (notInstalled && state.isSELinuxPermissive) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Button(
-                            onClick = actions.onJailbreakClick,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.error,
-                                contentColor = MaterialTheme.colorScheme.onError,
-                            ),
-                            shape = RoundedCornerShape(14.dp),
+                        if (ksuActive &&
+                            (workingMode.isNotEmpty() || state.showCustomLkmBadge || state.isSafeMode || state.isLateLoadMode)
                         ) {
-                            Text(stringResource(R.string.home_jailbreak))
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                if (workingMode.isNotEmpty()) {
+                                    StatusTag(
+                                        label = workingMode,
+                                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                                        backgroundColor = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                                if (state.showCustomLkmBadge) {
+                                    StatusTag(
+                                        label = customText(CustomTextKey.HOME_TAG_LKM),
+                                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                        backgroundColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                    )
+                                }
+                                if (state.isSafeMode) {
+                                    StatusTag(
+                                        label = customText(CustomTextKey.HOME_TAG_SAFEMODE),
+                                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                        backgroundColor = MaterialTheme.colorScheme.errorContainer,
+                                    )
+                                }
+                                if (state.isLateLoadMode) {
+                                    StatusTag(
+                                        label = stringResource(R.string.jailbreak_mode),
+                                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                        backgroundColor = MaterialTheme.colorScheme.errorContainer,
+                                    )
+                                }
+                            }
+                        }
+
+                        if (notInstalled && state.isSELinuxPermissive) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Button(
+                                    onClick = actions.onJailbreakClick,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = MaterialTheme.colorScheme.error,
+                                        contentColor = MaterialTheme.colorScheme.onError,
+                                    ),
+                                    shape = RoundedCornerShape(14.dp),
+                                ) {
+                                    Text(stringResource(R.string.home_jailbreak))
+                                }
+                            }
                         }
                     }
-                }
-            }
 
-            if (canClickCard) {
-                Spacer(Modifier.width(12.dp))
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .background(color = contentColor.copy(alpha = 0.12f), shape = CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = contentColor,
-                    )
+                    if (canClickCard) {
+                        Spacer(Modifier.width(12.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .background(color = contentColor.copy(alpha = 0.12f), shape = CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                                tint = contentColor,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -752,6 +856,7 @@ private fun BentoTilesGrid(
     val countsAvailable = Natives.isFullFeatured() && state.isRootAvailable
     val toolsAvailable = state.isRootAvailable
     if (!countsAvailable && !toolsAvailable) return
+    val mainPagerState = LocalMainPagerState.current
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -768,7 +873,7 @@ private fun BentoTilesGrid(
                 BentoCountTile(
                     icon = Icons.Rounded.Security,
                     count = state.superuserCount,
-                    title = stringResource(R.string.superuser),
+                    title = customText(CustomTextKey.HOME_STATS_SUPERUSER),
                     summary = stringResource(R.string.bento_active_superusers),
                     onClick = actions.onSuperuserClick,
                     modifier = Modifier.weight(1f),
@@ -776,7 +881,7 @@ private fun BentoTilesGrid(
                 BentoCountTile(
                     icon = Icons.Rounded.Extension,
                     count = state.moduleCount,
-                    title = stringResource(R.string.module),
+                    title = customText(CustomTextKey.HOME_STATS_MODULE),
                     summary = stringResource(R.string.bento_active_modules),
                     onClick = actions.onModuleClick,
                     modifier = Modifier.weight(1f),
@@ -1046,6 +1151,52 @@ private fun BentoTilesGrid(
                 }
             }
         }
+
+        // Row 3: KPM modules, only on kernels that support KPM. One wide tile keeps the 2x2 above.
+        val kpmCount = state.kpmCount
+        if (countsAvailable && kpmCount != null) {
+            val kpmTabShown = BottomBarDestination.Kpm in mainPagerState.destinations
+            TonalCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = BentoTileShape,
+                containerColor = MaterialTheme.colorScheme.surfaceBright,
+                onClick = if (kpmTabShown) {
+                    { mainPagerState.animateToDestination(BottomBarDestination.Kpm) }
+                } else {
+                    null
+                },
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BentoTileIcon {
+                        Icon(
+                            imageVector = Icons.Rounded.Memory,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Box(modifier = Modifier.weight(1f)) {
+                        BentoTileLabels(
+                            title = stringResource(R.string.kpm_title),
+                            summary = stringResource(R.string.bento_loaded_kpm),
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        text = kpmCount.toString(),
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -1120,16 +1271,16 @@ private fun BentoDeviceSpecsCard(
     val driverVersionLabel = customText(CustomTextKey.HOME_INFO_KERNEL_FULL)
 
     val specs = buildList {
-        add(BentoSpec("model", stringResource(R.string.home_device_model), modelText, false) {
+        add(BentoSpec("model", customText(CustomTextKey.HOME_INFO_DEVICE_MODEL), modelText, false) {
             Icon(Icons.Filled.Smartphone, null)
         })
-        add(BentoSpec("kernel", stringResource(R.string.home_kernel), systemInfo.kernelVersion, false) {
+        add(BentoSpec("kernel", customText(CustomTextKey.HOME_INFO_KERNEL), systemInfo.kernelVersion, false) {
             Icon(Icons.Filled.DeveloperBoard, null)
         })
         add(BentoSpec("android", stringResource(R.string.bento_android), androidVersion, false) {
             Icon(Icons.Outlined.Android, null)
         })
-        add(BentoSpec("manager", stringResource(R.string.home_manager_version), systemInfo.managerVersion, false) {
+        add(BentoSpec("manager", customText(CustomTextKey.HOME_INFO_MANAGER_VERSION), systemInfo.managerVersion, false) {
             Icon(
                 painter = painterResource(R.drawable.ic_launcher_monochrome),
                 contentDescription = null,
@@ -1140,7 +1291,7 @@ private fun BentoDeviceSpecsCard(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         })
-        add(BentoSpec("fingerprint", stringResource(R.string.home_fingerprint), systemInfo.fingerprint, true) {
+        add(BentoSpec("fingerprint", customText(CustomTextKey.HOME_INFO_FINGERPRINT), systemInfo.fingerprint, true) {
             Icon(Icons.Filled.Fingerprint, null)
         })
         if (state.showFullStatus) {
@@ -1150,15 +1301,15 @@ private fun BentoDeviceSpecsCard(
                 })
             }
             if (hookDisplay.isNotEmpty()) {
-                add(BentoSpec("hook", stringResource(R.string.hook_type), hookDisplay, true) {
+                add(BentoSpec("hook", customText(CustomTextKey.HOME_INFO_HOOK_TYPE), hookDisplay, true) {
                     Icon(Icons.Outlined.Link, null)
                 })
             }
         }
-        add(BentoSpec("selinux", stringResource(R.string.home_selinux_status), selinuxDisplay, true) {
+        add(BentoSpec("selinux", customText(CustomTextKey.HOME_INFO_SELINUX), selinuxDisplay, true) {
             Icon(Icons.Filled.Security, null)
         })
-        add(BentoSpec("seccomp", stringResource(R.string.home_seccomp_status), seccompDisplay, true) {
+        add(BentoSpec("seccomp", customText(CustomTextKey.HOME_INFO_SECCOMP), seccompDisplay, true) {
             Icon(Icons.Filled.FilterList, null)
         })
         if (state.showFullStatus) {
@@ -1168,7 +1319,7 @@ private fun BentoDeviceSpecsCard(
                 })
             }
             systemInfo.zygiskImplementation?.takeIf { it.isNotBlank() }?.let { zygisk ->
-                add(BentoSpec("zygisk", stringResource(R.string.home_zygisk_implementation), zygisk, true) {
+                add(BentoSpec("zygisk", customText(CustomTextKey.HOME_INFO_ZYGISK), zygisk, true) {
                     Icon(Icons.Outlined.Hub, null)
                 })
             }
@@ -1186,50 +1337,57 @@ private fun BentoDeviceSpecsCard(
     }
     val statusLabel = stringResource(R.string.bento_report_driver)
 
+    // Over a wallpaper the heading sits on the shared group material; without one nothing is added.
+    val headingColor = LocalFolkWallpaperTokens.current?.group?.contentColor ?: MaterialTheme.colorScheme.onSurface
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+        KernelToolPanel(
+            modifier = Modifier.fillMaxWidth(),
+            innerPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
         ) {
-            Text(
-                text = stringResource(R.string.bento_device_specs),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .padding(end = 8.dp),
-            )
-
-            FilledTonalButton(
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                    val report = buildString {
-                        appendLine("### $reportTitle")
-                        if (statusLine != null) appendLine("- **$statusLabel**: $statusLine")
-                        specs.forEach { spec -> appendLine("- **${spec.label}**: ${spec.value}") }
-                    }
-                    copyToClipboard(context, reportTitle, report, R.string.bento_report_copied)
-                },
-                shape = RoundedCornerShape(12.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                modifier = Modifier.height(32.dp),
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.ContentCopy,
-                    contentDescription = null,
-                    modifier = Modifier.size(14.dp),
-                )
-                Spacer(Modifier.width(6.dp))
                 Text(
-                    text = stringResource(R.string.bento_copy_report),
-                    style = MaterialTheme.typography.labelSmall,
+                    text = stringResource(R.string.bento_device_specs),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = headingColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp),
                 )
+
+                FilledTonalButton(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                        val report = buildString {
+                            appendLine("### $reportTitle")
+                            if (statusLine != null) appendLine("- **$statusLabel**: $statusLine")
+                            specs.forEach { spec -> appendLine("- **${spec.label}**: ${spec.value}") }
+                        }
+                        copyToClipboard(context, reportTitle, report, R.string.bento_report_copied)
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.height(32.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.ContentCopy,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.bento_copy_report),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
             }
         }
 
