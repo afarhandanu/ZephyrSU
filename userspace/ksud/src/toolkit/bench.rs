@@ -382,7 +382,11 @@ fn recover_locked() -> Result<bool> {
     let Ok(text) = fs::read_to_string(&path) else {
         return Ok(false);
     };
-    let saved: [u64; 3] = serde_json::from_str(&text).context("read benchmark restore file")?;
+    let Ok(saved) = serde_json::from_str::<[u64; 3]>(&text) else {
+        // A truncated file cannot be restored from; keeping it would block every later run.
+        let _ = fs::remove_file(&path);
+        return Ok(false);
+    };
     for (id, value) in FEATURES.into_iter().zip(saved).rev() {
         ksucalls::set_feature(id as u32, value)
             .with_context(|| format!("restore {}", id.name()))?;

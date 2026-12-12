@@ -458,7 +458,7 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
             summaryRes = R.string.settings_home_layout_summary,
             icon = Icons.Filled.GridView,
             anchor = SettingsSection.GENERAL,
-            aliases = listOf("home", "layout", "grid", "gridui", "circle", "tampilan", "beranda"),
+            aliases = listOf("home", "layout", "grid", "gridui", "circle", "bento", "bentoui", "tampilan", "beranda"),
         )
     )
 
@@ -601,6 +601,21 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
             aliases = listOf("tools", "tool", "perkakas", "alat"),
         )
     )
+    add(
+        pageRow(
+            groupKey = SettingsSection.TOOLS,
+            groupTitleRes = R.string.settings_search_section_tools,
+            id = "tools.kernel_tools",
+            titleRes = R.string.kernel_tools_title,
+            summaryRes = R.string.kernel_tools_summary,
+            icon = Icons.Filled.Memory,
+            route = Route.KernelTools,
+            aliases = listOf(
+                "kernel", "dmesg", "kallsyms", "kconfig", "analyzer", "crash", "payload",
+                "tcp", "toolkit", "boot", "flash",
+            ),
+        )
+    )
 
     // UTS View (kernel identity spoofing), reached from the Tools page
     add(
@@ -686,6 +701,31 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
     )
 
     // Security
+    // The two module rows live in the Security card; SU_COMPAT is an anchor that scrolls to it.
+    add(
+        sectionRow(
+            groupKey = SettingsSection.SECURITY,
+            groupTitleRes = R.string.settings_search_section_security,
+            id = "security.module_preflash",
+            titleRes = R.string.settings_module_preflash,
+            summaryRes = R.string.settings_module_preflash_summary,
+            icon = Icons.Filled.Policy,
+            anchor = SettingsSection.SU_COMPAT,
+            aliases = listOf("preflash", "inspection", "scan", "module", "periksa"),
+        )
+    )
+    add(
+        sectionRow(
+            groupKey = SettingsSection.SECURITY,
+            groupTitleRes = R.string.settings_search_section_security,
+            id = "security.module_hot_install",
+            titleRes = R.string.settings_module_auto_hot_install,
+            summaryRes = R.string.settings_module_auto_hot_install_summary,
+            icon = Icons.Filled.FlashOn,
+            anchor = SettingsSection.SU_COMPAT,
+            aliases = listOf("hot install", "instant", "no reboot", "module", "tanpa reboot"),
+        )
+    )
     add(
         sectionRow(
             groupKey = SettingsSection.SECURITY,

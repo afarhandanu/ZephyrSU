@@ -43,6 +43,7 @@ import com.sukisu.ultra.ui.component.miuix.LogConsole
 import com.sukisu.ultra.ui.component.KeyEventBlocker
 import com.sukisu.ultra.ui.theme.LocalBackgroundImagePath
 import com.sukisu.ultra.ui.theme.LocalEnableBlur
+import com.sukisu.ultra.ui.theme.MiuixSkinMaterialTheme
 import com.sukisu.ultra.ui.util.BlurredBar
 import com.sukisu.ultra.ui.util.rememberBlurBackdrop
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -79,10 +80,13 @@ fun FlashScreenMiuix(
     val barColor = if (blurActive || hasCustomBackground) Color.Transparent else colorScheme.surface
 
     if (state.showJailbreakWarning) {
-        JailbreakFlashWarningDialog(
-            onConfirm = actions.onConfirmJailbreakWarning,
-            onDismiss = actions.onDismissJailbreakWarning,
-        )
+        // A Material dialog; the Miuix skin provides no Material theme.
+        MiuixSkinMaterialTheme {
+            JailbreakFlashWarningDialog(
+                onConfirm = actions.onConfirmJailbreakWarning,
+                onDismiss = actions.onDismissJailbreakWarning,
+            )
+        }
     }
     if (state.showPreflashDialog) {
         ModulePreflashDialog(
