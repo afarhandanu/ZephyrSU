@@ -657,8 +657,8 @@ fn ensure_nothing_left_running(module_id: &str, boot_only: &BootOnly) -> Result<
 fn zip_top_level_entries(zip: &Path) -> Result<HashSet<String>> {
     let archive = zip::ZipArchive::new(File::open(zip)?)?;
     let mut entries = HashSet::new();
+    // zip 8: file_names() yields &str (Midori is on zip 9, where it is fallible).
     for name in archive.file_names() {
-        let name = name?;
         if let Some(part) = name
             .split(['/', '\\'])
             .find(|part| !part.is_empty() && *part != "." && *part != "..")
