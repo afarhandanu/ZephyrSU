@@ -213,6 +213,12 @@ enum Commands {
         command: crate::tcp::cli::TcpCommands,
     },
 
+    /// KSU Toolkit helpers (benchmark, flag overrides, status)
+    Toolkit {
+        #[command(subcommand)]
+        command: crate::toolkit::cli::ToolkitCommands,
+    },
+
     /// Manage built-in module mounting (Folk Mount)
     Mount {
         #[command(subcommand)]
@@ -1781,6 +1787,7 @@ pub fn run() -> Result<()> {
         Commands::UtsView { command } => crate::uts_view::run(&command),
         Commands::Netisolate { command } => crate::netisolate::run(&command),
         Commands::Tcp { command } => crate::tcp::cli::run_tcp(command),
+        Commands::Toolkit { command } => crate::toolkit::cli::run_toolkit(command),
         Commands::Mount { command } => match command {
             Mount::Status { json } => crate::magic_mount::print_status(json),
             Mount::SetMode { mode } => crate::magic_mount::set_mode(&mode),

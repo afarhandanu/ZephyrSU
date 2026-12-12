@@ -16,6 +16,7 @@ mod android {
     pub const LIBRARY_DIR: &str = concatcp!(WORKING_DIR, "lib/");
     pub const LOG_DIR: &str = concatcp!(WORKING_DIR, "log/");
     pub const TCP_DIR: &str = concatcp!(WORKING_DIR, "tcp/");
+    pub const TOOLKIT_DIR: &str = concatcp!(WORKING_DIR, "toolkit/");
     pub const LKM_DIR: &str = concatcp!(WORKING_DIR, "lkm/");
     pub const SULOGD_LOCK_PATH: &str = concatcp!(WORKING_DIR, "sulogd.lock");
 
