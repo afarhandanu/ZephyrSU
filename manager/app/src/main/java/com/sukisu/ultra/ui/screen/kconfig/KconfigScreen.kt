@@ -41,6 +41,7 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sukisu.ultra.ui.screen.kerneltools.KernelTool
+import com.sukisu.ultra.ui.screen.kerneltools.KernelToolPanel
 import com.sukisu.ultra.ui.screen.kerneltools.KernelToolTitle
 import com.sukisu.ultra.BuildConfig
 import com.sukisu.ultra.R
@@ -50,6 +51,7 @@ import com.sukisu.ultra.ui.component.material.ExpressiveScaffold
 import com.sukisu.ultra.ui.component.material.TopBarBackButton
 import com.sukisu.ultra.ui.component.material.expressiveTopAppBarColors
 import com.sukisu.ultra.ui.navigation3.LocalNavigator
+import com.sukisu.ultra.ui.screen.kerneltools.kernelToolSupportingColor
 import com.sukisu.ultra.ui.theme.MiuixSkinMaterialTheme
 import com.sukisu.ultra.ui.util.newExportFile
 import kotlinx.coroutines.CancellationException
@@ -101,90 +103,93 @@ private fun KconfigContent() {
             )
         },
     ) { innerPadding ->
-        Column(
+        KernelToolPanel(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
+            outerPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 8.dp),
         ) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = viewModel::search,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                singleLine = true,
-                leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                placeholder = { Text(stringResource(R.string.kconfig_search)) },
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                val filters = listOf(
-                    stringResource(R.string.kconfig_filter_all) to "",
-                    "=y" to "=y",
-                    "=m" to "=m",
-                    stringResource(R.string.kconfig_filter_other) to "other",
+            Column(modifier = Modifier.fillMaxSize()) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = viewModel::search,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    singleLine = true,
+                    leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                    placeholder = { Text(stringResource(R.string.kconfig_search)) },
                 )
-                filters.forEach { (label, value) ->
-                    FilterChip(
-                        selected = query == value,
-                        onClick = { viewModel.search(if (query == value) "" else value) },
-                        label = { Text(label) },
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    val filters = listOf(
+                        stringResource(R.string.kconfig_filter_all) to "",
+                        "=y" to "=y",
+                        "=m" to "=m",
+                        stringResource(R.string.kconfig_filter_other) to "other",
                     )
-                }
-            }
-            Text(
-                text = if (items.isEmpty() && query.isEmpty()) {
-                    stringResource(R.string.kconfig_empty)
-                } else {
-                    stringResource(R.string.kconfig_item_count, items.size)
-                },
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
-            ) {
-                grouped.forEach { (category, list) ->
-                    item(key = "header-" + category.name) {
-                        Text(
-                            text = stringResource(category.titleRes),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(vertical = 8.dp),
+                    filters.forEach { (label, value) ->
+                        FilterChip(
+                            selected = query == value,
+                            onClick = { viewModel.search(if (query == value) "" else value) },
+                            label = { Text(label) },
                         )
                     }
-                    items(list) { item ->
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .combinedClickable(
-                                    onClick = {},
-                                    onLongClick = { copyKconfigItem(context, item) },
+                }
+                Text(
+                    text = if (items.isEmpty() && query.isEmpty()) {
+                        stringResource(R.string.kconfig_empty)
+                    } else {
+                        stringResource(R.string.kconfig_item_count, items.size)
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = kernelToolSupportingColor(),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                ) {
+                    grouped.forEach { (category, list) ->
+                        item(key = "header-" + category.name) {
+                            Text(
+                                text = stringResource(category.titleRes),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(vertical = 8.dp),
+                            )
+                        }
+                        items(list) { item ->
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .combinedClickable(
+                                        onClick = {},
+                                        onLongClick = { copyKconfigItem(context, item) },
+                                    )
+                                    .padding(vertical = 4.dp),
+                            ) {
+                                Text(
+                                    text = item.key,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                 )
-                                .padding(vertical = 4.dp),
-                        ) {
-                            Text(
-                                text = item.key,
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 13.sp,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = "= " + item.value,
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 12.sp,
-                                color = when (item.value) {
-                                    "y" -> MaterialTheme.colorScheme.primary
-                                    "m" -> MaterialTheme.colorScheme.tertiary
-                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                            )
+                                Text(
+                                    text = "= " + item.value,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 12.sp,
+                                    color = when (item.value) {
+                                        "y" -> MaterialTheme.colorScheme.primary
+                                        "m" -> MaterialTheme.colorScheme.tertiary
+                                        else -> kernelToolSupportingColor()
+                                    },
+                                )
+                            }
                         }
                     }
                 }

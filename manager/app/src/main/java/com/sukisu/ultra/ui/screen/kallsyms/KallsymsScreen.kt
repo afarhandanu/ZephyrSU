@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sukisu.ultra.ui.screen.kerneltools.KernelTool
+import com.sukisu.ultra.ui.screen.kerneltools.KernelToolPanel
 import com.sukisu.ultra.ui.screen.kerneltools.KernelToolTitle
 import com.sukisu.ultra.R
 import com.sukisu.ultra.ui.LocalUiMode
@@ -47,6 +48,7 @@ import com.sukisu.ultra.ui.component.material.ExpressiveScaffold
 import com.sukisu.ultra.ui.component.material.TopBarBackButton
 import com.sukisu.ultra.ui.component.material.expressiveTopAppBarColors
 import com.sukisu.ultra.ui.navigation3.LocalNavigator
+import com.sukisu.ultra.ui.screen.kerneltools.kernelToolSupportingColor
 import com.sukisu.ultra.ui.theme.MiuixSkinMaterialTheme
 import com.sukisu.ultra.ui.util.exportKallsymsToFile
 import com.sukisu.ultra.ui.viewmodel.KallsymsViewModel
@@ -111,68 +113,71 @@ private fun KallsymsContent() {
             )
         },
     ) { innerPadding ->
-        Column(
+        KernelToolPanel(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
+            outerPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 8.dp),
         ) {
-            OutlinedTextField(
-                value = uiState.searchQuery,
-                onValueChange = viewModel::setSearchQuery,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                singleLine = true,
-                leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                placeholder = { Text(stringResource(R.string.kallsyms_search)) },
-            )
-            Text(
-                text = stringResource(
-                    R.string.kallsyms_count,
-                    uiState.filteredEntries.size,
-                    uiState.entries.size,
-                ),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
-            val error = uiState.errorMessage
-            when {
-                uiState.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
+            Column(modifier = Modifier.fillMaxSize()) {
+                OutlinedTextField(
+                    value = uiState.searchQuery,
+                    onValueChange = viewModel::setSearchQuery,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    singleLine = true,
+                    leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                    placeholder = { Text(stringResource(R.string.kallsyms_search)) },
+                )
+                Text(
+                    text = stringResource(
+                        R.string.kallsyms_count,
+                        uiState.filteredEntries.size,
+                        uiState.entries.size,
+                    ),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = kernelToolSupportingColor(),
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+                val error = uiState.errorMessage
+                when {
+                    uiState.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
 
-                error != null -> KallsymsMessage(stringResource(R.string.kallsyms_load_failed) + "\n" + error)
+                    error != null -> KallsymsMessage(stringResource(R.string.kallsyms_load_failed) + "\n" + error)
 
-                uiState.entries.isEmpty() -> KallsymsMessage(stringResource(R.string.kallsyms_load_failed))
+                    uiState.entries.isEmpty() -> KallsymsMessage(stringResource(R.string.kallsyms_load_failed))
 
-                else -> LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                ) {
-                    itemsIndexed(uiState.filteredEntries) { _, entry ->
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .combinedClickable(
-                                    onClick = {},
-                                    onLongClick = { copyKallsymsLine(context, entry.rawLine) },
+                    else -> LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    ) {
+                        itemsIndexed(uiState.filteredEntries) { _, entry ->
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .combinedClickable(
+                                        onClick = {},
+                                        onLongClick = { copyKallsymsLine(context, entry.rawLine) },
+                                    )
+                                    .padding(vertical = 4.dp),
+                            ) {
+                                Text(
+                                    text = entry.name,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                 )
-                                .padding(vertical = 4.dp),
-                        ) {
-                            Text(
-                                text = entry.name,
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 13.sp,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = entry.address + "  " + entry.type +
-                                    (entry.module?.let { "  [$it]" } ?: ""),
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                                Text(
+                                    text = entry.address + "  " + entry.type +
+                                        (entry.module?.let { "  [$it]" } ?: ""),
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 11.sp,
+                                    color = kernelToolSupportingColor(),
+                                )
+                            }
                         }
                     }
                 }
@@ -192,7 +197,7 @@ private fun KallsymsMessage(text: String) {
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = kernelToolSupportingColor(),
         )
     }
 }

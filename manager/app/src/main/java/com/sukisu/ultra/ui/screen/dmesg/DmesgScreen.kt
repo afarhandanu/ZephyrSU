@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sukisu.ultra.ui.screen.kerneltools.KernelTool
+import com.sukisu.ultra.ui.screen.kerneltools.KernelToolPanel
 import com.sukisu.ultra.ui.screen.kerneltools.KernelToolTitle
 import com.sukisu.ultra.R
 import com.sukisu.ultra.ui.LocalUiMode
@@ -52,6 +53,7 @@ import com.sukisu.ultra.ui.component.material.ExpressiveScaffold
 import com.sukisu.ultra.ui.component.material.TopBarBackButton
 import com.sukisu.ultra.ui.component.material.expressiveTopAppBarColors
 import com.sukisu.ultra.ui.navigation3.LocalNavigator
+import com.sukisu.ultra.ui.screen.kerneltools.kernelToolSupportingColor
 import com.sukisu.ultra.ui.theme.MiuixSkinMaterialTheme
 import com.sukisu.ultra.ui.util.exportDmesgToFile
 import com.sukisu.ultra.ui.viewmodel.DmesgOrder
@@ -146,60 +148,63 @@ private fun DmesgContent() {
             )
         },
     ) { innerPadding ->
-        Column(
+        KernelToolPanel(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
+            outerPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 8.dp),
         ) {
-            OutlinedTextField(
-                value = uiState.searchQuery,
-                onValueChange = viewModel::setSearchQuery,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                singleLine = true,
-                leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                placeholder = { Text(stringResource(R.string.dmesg_search)) },
-            )
-            Text(
-                text = stringResource(
-                    if (descending) R.string.dmesg_status_desc else R.string.dmesg_status_asc,
-                    uiState.filteredLines.size,
-                ),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
-            val error = uiState.errorMessage
-            when {
-                uiState.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
+            Column(modifier = Modifier.fillMaxSize()) {
+                OutlinedTextField(
+                    value = uiState.searchQuery,
+                    onValueChange = viewModel::setSearchQuery,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    singleLine = true,
+                    leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                    placeholder = { Text(stringResource(R.string.dmesg_search)) },
+                )
+                Text(
+                    text = stringResource(
+                        if (descending) R.string.dmesg_status_desc else R.string.dmesg_status_asc,
+                        uiState.filteredLines.size,
+                    ),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = kernelToolSupportingColor(),
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+                val error = uiState.errorMessage
+                when {
+                    uiState.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
 
-                error != null && uiState.lines.isEmpty() -> DmesgMessage(error)
+                    error != null && uiState.lines.isEmpty() -> DmesgMessage(error)
 
-                uiState.filteredLines.isEmpty() -> DmesgMessage(stringResource(R.string.dmesg_empty))
+                    uiState.filteredLines.isEmpty() -> DmesgMessage(stringResource(R.string.dmesg_empty))
 
-                else -> LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                ) {
-                    itemsIndexed(uiState.filteredLines) { _, line ->
-                        Text(
-                            text = line,
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 11.sp,
-                            lineHeight = 15.sp,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .combinedClickable(
-                                    onClick = {},
-                                    onLongClick = { copyDmesgLine(context, line) },
-                                )
-                                .padding(vertical = 2.dp),
-                        )
+                    else -> LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    ) {
+                        itemsIndexed(uiState.filteredLines) { _, line ->
+                            Text(
+                                text = line,
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 11.sp,
+                                lineHeight = 15.sp,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .combinedClickable(
+                                        onClick = {},
+                                        onLongClick = { copyDmesgLine(context, line) },
+                                    )
+                                    .padding(vertical = 2.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -218,7 +223,7 @@ private fun DmesgMessage(text: String) {
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = kernelToolSupportingColor(),
         )
     }
 }

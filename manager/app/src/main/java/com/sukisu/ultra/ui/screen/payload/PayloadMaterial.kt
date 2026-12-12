@@ -82,6 +82,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sukisu.ultra.ui.screen.kerneltools.KernelTool
+import com.sukisu.ultra.ui.screen.kerneltools.KernelToolPanel
 import com.sukisu.ultra.ui.screen.kerneltools.KernelToolTitle
 import com.sukisu.ultra.R
 import com.sukisu.ultra.ui.component.ScrollToTopOnChange
@@ -90,6 +91,8 @@ import com.sukisu.ultra.ui.component.material.SearchAppBar
 import com.sukisu.ultra.ui.component.material.TopBarBackButton
 import com.sukisu.ultra.ui.component.material.expressiveTopAppBarColors
 import com.sukisu.ultra.ui.navigation3.LocalNavigator
+import com.sukisu.ultra.ui.screen.kerneltools.kernelToolCardColor
+import com.sukisu.ultra.ui.screen.kerneltools.kernelToolSupportingColor
 import com.sukisu.ultra.ui.util.BootKernelAnalyzer
 import com.sukisu.ultra.ui.util.LocalDeviceInspector
 import com.sukisu.ultra.ui.util.PayloadExtractor
@@ -271,22 +274,26 @@ fun PayloadMaterial(
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-                        Spacer(Modifier.height(16.dp))
-                        Text(
-                            text = stringResource(R.string.payload_parsing),
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        if (uiState.loadingMessage.isNotBlank()) {
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                text = uiState.loadingMessage,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = 32.dp)
-                            )
+                        KernelToolPanel(innerPadding = PaddingValues(24.dp)) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                                Spacer(Modifier.height(16.dp))
+                                Text(
+                                    text = stringResource(R.string.payload_parsing),
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                if (uiState.loadingMessage.isNotBlank()) {
+                                    Spacer(Modifier.height(8.dp))
+                                    Text(
+                                        text = uiState.loadingMessage,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = kernelToolSupportingColor(),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(horizontal = 32.dp)
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -919,56 +926,60 @@ private fun EmptyPayloadStateMaterial(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.primaryContainer,
-            modifier = Modifier.size(96.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Outlined.Unarchive,
-                    contentDescription = null,
-                    modifier = Modifier.size(48.dp),
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+        KernelToolPanel(innerPadding = PaddingValues(24.dp)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.size(96.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Outlined.Unarchive,
+                            contentDescription = null,
+                            modifier = Modifier.size(48.dp),
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                }
+                Spacer(Modifier.height(24.dp))
+                Text(
+                    text = stringResource(R.string.payload_empty_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
                 )
-            }
-        }
-        Spacer(Modifier.height(24.dp))
-        Text(
-            text = stringResource(R.string.payload_empty_title),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
-        )
-        Spacer(Modifier.height(12.dp))
-        Text(
-            text = stringResource(R.string.payload_empty_desc),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp),
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center
-        )
-        Spacer(Modifier.height(32.dp))
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Button(
-                onClick = onOpenFile,
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
-            ) {
-                Icon(Icons.Outlined.FolderOpen, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.payload_select_file))
-            }
-            OutlinedButton(onClick = onOpenUrl) {
-                Icon(Icons.Outlined.Link, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.payload_enter_url))
-            }
-            OutlinedButton(onClick = onOpenLocalDevice) {
-                Icon(Icons.Outlined.PhoneAndroid, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.payload_local_device))
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = stringResource(R.string.payload_empty_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = kernelToolSupportingColor(),
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+                Spacer(Modifier.height(32.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Button(
+                        onClick = onOpenFile,
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                    ) {
+                        Icon(Icons.Outlined.FolderOpen, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.payload_select_file))
+                    }
+                    OutlinedButton(onClick = onOpenUrl) {
+                        Icon(Icons.Outlined.Link, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.payload_enter_url))
+                    }
+                    OutlinedButton(onClick = onOpenLocalDevice) {
+                        Icon(Icons.Outlined.PhoneAndroid, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.payload_local_device))
+                    }
+                }
             }
         }
     }
@@ -983,7 +994,10 @@ private fun MetadataCardMaterial(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+        colors = CardDefaults.cardColors(
+            containerColor = kernelToolCardColor(MaterialTheme.colorScheme.surfaceContainerHigh),
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        )
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -1093,7 +1107,10 @@ private fun PartitionItemCardMaterial(
             .fillMaxWidth()
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        colors = CardDefaults.cardColors(
+            containerColor = kernelToolCardColor(MaterialTheme.colorScheme.surfaceContainerLow),
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        )
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(
