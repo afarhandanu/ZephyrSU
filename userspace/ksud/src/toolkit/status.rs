@@ -43,7 +43,8 @@ struct Flags {
 
 #[derive(Serialize)]
 struct Umount {
-    kernel_umount: bool,
+    #[serde(rename = "kernel_umount")]
+    enabled: bool,
     kernel_umount_supported: bool,
     provider: &'static str,
 }
@@ -183,7 +184,7 @@ pub(super) fn status() -> Status {
         },
         flags: flags(),
         umount: Umount {
-            kernel_umount: kernel_umount.as_ref().is_ok_and(|state| state.value != 0),
+            enabled: kernel_umount.as_ref().is_ok_and(|state| state.value != 0),
             kernel_umount_supported: kernel_umount.as_ref().is_ok_and(|state| state.supported),
             provider: umount_provider(),
         },
