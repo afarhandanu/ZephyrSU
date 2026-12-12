@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kernel_tools_title">Kernel tools</string>
+    <string name="kernel_tools_summary">Kernel log and other kernel inspection tools</string>
+    <string name="dmesg_title" translatable="false">dmesg</string>
+    <string name="dmesg_summary">Read, search and share the kernel log</string>
+    <string name="dmesg_search">Search dmesg…</string>
+    <string name="dmesg_sort_asc">Ascending</string>
+    <string name="dmesg_sort_desc">Descending</string>
+    <string name="dmesg_status_asc">%1$d lines, oldest first</string>
+    <string name="dmesg_status_desc">%1$d lines, newest first</string>
+    <string name="dmesg_live_start">Start live log</string>
+    <string name="dmesg_live_stop">Stop live log</string>
+    <string name="dmesg_reload">Reload</string>
+    <string name="dmesg_share">Share</string>
+    <string name="dmesg_empty">No kernel log lines. The boot log is captured at boot; try live log or reboot.</string>
+    <string name="dmesg_copied">Line copied</string>
+</resources>

@@ -20,6 +20,7 @@ data class ToolsActions(
     val onOpenPlugin: () -> Unit = {},
     val onOpenKmodRegistry: () -> Unit = {},
     val onOpenNetIsolate: () -> Unit = {},
+    val onOpenKernelTools: () -> Unit = {},
 )
 
 @Immutable
