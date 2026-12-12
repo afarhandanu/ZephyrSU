@@ -4,6 +4,8 @@ import android.content.Context
 import android.media.MediaPlayer
 import android.net.Uri
 import android.util.Log
+import com.sukisu.ultra.data.repository.SettingsRepositoryImpl
+import com.sukisu.ultra.ui.UiMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -18,8 +20,15 @@ object SoundEffectManager {
     // But prepare can be async.
     private val scope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
 
+    // Sounds play in the Material interface only, like the music and the wallpaper: Miuix mode
+    // stays plain. Read on every call, as the interface mode switches live. SoundEffectConfig is
+    // never written here, so the sounds are back with the saved settings in Material.
+    private val settings by lazy { SettingsRepositoryImpl() }
+    private val materialUi: Boolean
+        get() = runCatching { UiMode.fromValue(settings.uiMode) == UiMode.Material }.getOrDefault(true)
+
     fun play(context: Context) {
-        if (!SoundEffectConfig.isSoundEffectEnabled) return
+        if (!SoundEffectConfig.isSoundEffectEnabled || !materialUi) return
         
         // Scope check is done by the caller (onClick listener)
         
@@ -31,7 +40,7 @@ object SoundEffectManager {
     }
 
     fun playStartup(context: Context) {
-        if (!SoundEffectConfig.isStartupSoundEnabled) return
+        if (!SoundEffectConfig.isStartupSoundEnabled || !materialUi) return
         
         val sourceType = SoundEffectConfig.startupSourceType
         
