@@ -40,6 +40,8 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.sukisu.ultra.ui.screen.kerneltools.KernelTool
+import com.sukisu.ultra.ui.screen.kerneltools.KernelToolTitle
 import com.sukisu.ultra.BuildConfig
 import com.sukisu.ultra.R
 import com.sukisu.ultra.ui.LocalUiMode
@@ -82,7 +84,7 @@ private fun KconfigContent() {
     ExpressiveScaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.kconfig_title)) },
+                title = { KernelToolTitle(KernelTool.Kconfig) { Text(stringResource(R.string.kconfig_title)) } },
                 navigationIcon = { TopBarBackButton(onClick = { navigator.pop() }) },
                 actions = {
                     IconButton(onClick = viewModel::load) {

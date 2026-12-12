@@ -149,7 +149,10 @@ fun HomePagerMaterial(
                     onClick = actions.onOpenVersionSpoof,
                 )
             }
-            if (state.checkUpdateEnabled) {
+            // BentoUI shows updates, the driver update, the root warning and pending reboots in
+            // its own smart pill and health tile, so the shared cards are not repeated there.
+            val bento = layout == HomeLayoutStyle.BENTO
+            if (state.checkUpdateEnabled && !bento) {
                 UpdateCard(state = state, actions = actions)
             }
             if (!state.hideHomeWarnings) {
@@ -172,7 +175,7 @@ fun HomePagerMaterial(
                         customText(CustomTextKey.HOME_WARN_REQUIRE_MANAGER)
                     )
                 }
-                if (state.showLkmUpdate && state.showFullStatus) {
+                if (state.showLkmUpdate && state.showFullStatus && !bento) {
                     WarningCard(
                         message = customText(CustomTextKey.HOME_WARN_LKM_UPDATE),
                         level = WarningLevel.Notice,
@@ -180,10 +183,10 @@ fun HomePagerMaterial(
                     )
                 }
             }
-            if (state.showRootWarning) {
+            if (state.showRootWarning && !bento) {
                 WarningCard(customText(CustomTextKey.HOME_WARN_ROOT_FAILED))
             }
-            if (state.pendingReboot.isNotEmpty()) {
+            if (state.pendingReboot.isNotEmpty() && !bento) {
                 WarningCard(
                     message = stringResource(R.string.pending_reboot_card_title, state.pendingReboot.size),
                     level = WarningLevel.Notice,
@@ -199,7 +202,11 @@ fun HomePagerMaterial(
             if (layout != HomeLayoutStyle.GRID && layout != HomeLayoutStyle.BENTO) {
                 StatsRow(state = state, actions = actions)
             }
-            InfoCard(systemInfo = state.systemInfo, showFullStatus = state.showFullStatus, mount = state.mount)
+            if (bento) {
+                BentoHomeSpecs(state = state)
+            } else {
+                InfoCard(systemInfo = state.systemInfo, showFullStatus = state.showFullStatus, mount = state.mount)
+            }
             SupportLinks(onOpenUrl = actions.onOpenUrl)
             Spacer(
                 Modifier.height(

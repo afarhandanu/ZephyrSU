@@ -78,6 +78,8 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
+import com.sukisu.ultra.ui.screen.kerneltools.KernelTool
+import com.sukisu.ultra.ui.screen.kerneltools.KernelToolTitle
 import com.sukisu.ultra.R
 import com.sukisu.ultra.data.model.KernelModule
 import com.sukisu.ultra.data.model.KernelModuleLastResult
@@ -170,7 +172,7 @@ private fun KernelModuleScreenContent() {
         topBar = {
             SearchAppBar(
                 scrollBehavior = null,
-                title = { Text(stringResource(R.string.kernel_modules)) },
+                title = { KernelToolTitle(KernelTool.KernelModule) { Text(stringResource(R.string.kernel_modules)) } },
                 searchText = state.searchText,
                 onSearchTextChange = actions.onSearchTextChange,
                 onClearClick = { actions.onSearchTextChange("") },
