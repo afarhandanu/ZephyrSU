@@ -100,12 +100,12 @@ mod sui;
 mod sulog;
 #[cfg(target_arch = "aarch64")]
 mod susfs;
-#[cfg(target_os = "android")]
-mod tcp;
 #[cfg(target_arch = "aarch64")]
 mod susfs_config;
 #[cfg(target_arch = "aarch64")]
 mod susfs_module;
+#[cfg(target_os = "android")]
+mod tcp;
 #[cfg(target_os = "android")]
 mod temporary_root;
 #[cfg(target_os = "android")]
