@@ -18,6 +18,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import com.sukisu.ultra.R
+import com.sukisu.ultra.ui.screen.kerneltools.KernelTool
+import com.sukisu.ultra.ui.screen.kerneltools.KernelToolSwitchAction
 import com.sukisu.ultra.ui.util.CustomTextKey
 import com.sukisu.ultra.ui.util.customText
 import com.sukisu.ultra.ui.component.miuix.AppCard
@@ -85,6 +87,7 @@ internal fun SuSFSMiuix(
                             )
                         }
                     },
+                    actions = { KernelToolSwitchAction(KernelTool.Susfs) },
                     scrollBehavior = scrollBehavior
                 )
             }
