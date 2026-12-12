@@ -249,6 +249,9 @@ sealed interface Route : NavKey, Parcelable {
     @Serializable
     data object BootFlash : Route
 
+    @Serializable
+    data object Payload : Route
+
     @Parcelize
     @Serializable
     data object NetIsolate : Route
