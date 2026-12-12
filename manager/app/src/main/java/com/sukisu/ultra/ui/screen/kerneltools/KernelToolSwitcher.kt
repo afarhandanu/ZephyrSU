@@ -31,6 +31,7 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,6 +56,9 @@ import com.sukisu.ultra.ui.navigation3.LocalNavigator
 import com.sukisu.ultra.ui.navigation3.Route
 import com.sukisu.ultra.ui.screen.home.LocalHomeLayoutStyle
 import com.sukisu.ultra.ui.theme.MiuixSkinMaterialTheme
+import com.sukisu.ultra.ui.util.getSuSFSStatus
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -119,6 +123,18 @@ object KernelToolSelection {
 
     /** SuSFS is offered only once the running kernel has reported it. */
     var susfsSupported by mutableStateOf(false)
+
+    private var susfsChecked = false
+
+    /** Asks the kernel once, for a tool screen opened before Home has reported it. */
+    suspend fun ensureSusfsChecked() {
+        if (susfsChecked) return
+        susfsChecked = true
+        val supported = withContext(Dispatchers.IO) {
+            runCatching { getSuSFSStatus().equals("true", ignoreCase = true) }.getOrDefault(false)
+        }
+        if (supported) susfsSupported = true
+    }
 
     val available: List<KernelTool>
         get() = KernelTool.entries.filter { it != KernelTool.Susfs || susfsSupported }
@@ -217,6 +233,7 @@ private fun KernelToolMenu(currentTool: KernelTool, expanded: Boolean, onDismiss
     val context = LocalContext.current
     val navigator = LocalNavigator.current
     // The open tool is always listed, even one the Home tile would not offer.
+    LaunchedEffect(Unit) { KernelToolSelection.ensureSusfsChecked() }
     val tools = KernelToolSelection.available.let { if (currentTool in it) it else it + currentTool }
 
     DropdownMenuPopup(

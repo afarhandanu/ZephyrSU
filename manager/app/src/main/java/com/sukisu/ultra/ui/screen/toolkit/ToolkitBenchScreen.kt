@@ -2,6 +2,7 @@ package com.sukisu.ultra.ui.screen.toolkit
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -30,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sukisu.ultra.R
+import com.sukisu.ultra.ui.screen.kerneltools.KernelToolPanel
+import com.sukisu.ultra.ui.screen.kerneltools.kernelToolSupportingColor
 import com.sukisu.ultra.ui.LocalUiMode
 import com.sukisu.ultra.ui.UiMode
 import com.sukisu.ultra.ui.component.material.ExpressiveScaffold
@@ -108,28 +111,30 @@ private fun ToolkitBenchContent(state: ToolkitBenchUiState, model: ToolkitViewMo
                 )
             }
             item {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        stringResource(R.string.toolkit_bench_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    )
-                    Button(onClick = { model.runBench() }, enabled = !state.running) {
-                        Text(stringResource(if (state.running) R.string.toolkit_running else R.string.toolkit_run))
-                    }
-                    if (state.running) LinearProgressIndicator(Modifier.fillMaxWidth())
-                    if (state.error != null) {
+                KernelToolPanel(innerPadding = PaddingValues(vertical = 12.dp)) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
                         Text(
-                            state.error,
+                            stringResource(R.string.toolkit_bench_hint),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
+                            color = kernelToolSupportingColor(),
                             modifier = Modifier.padding(horizontal = 16.dp),
                         )
+                        Button(onClick = { model.runBench() }, enabled = !state.running) {
+                            Text(stringResource(if (state.running) R.string.toolkit_running else R.string.toolkit_run))
+                        }
+                        if (state.running) LinearProgressIndicator(Modifier.fillMaxWidth())
+                        if (state.error != null) {
+                            Text(
+                                state.error,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                            )
+                        }
                     }
                 }
             }

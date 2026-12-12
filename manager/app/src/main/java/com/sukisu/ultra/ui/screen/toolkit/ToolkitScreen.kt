@@ -6,6 +6,7 @@ import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
@@ -60,6 +61,8 @@ import com.sukisu.ultra.ui.component.material.expressiveTopAppBarColors
 import com.sukisu.ultra.ui.navigation3.LocalNavigator
 import com.sukisu.ultra.ui.navigation3.Route
 import com.sukisu.ultra.ui.screen.kerneltools.KernelTool
+import com.sukisu.ultra.ui.screen.kerneltools.KernelToolPanel
+import com.sukisu.ultra.ui.screen.kerneltools.kernelToolSupportingColor
 import com.sukisu.ultra.ui.screen.kerneltools.KernelToolTitle
 import com.sukisu.ultra.ui.theme.MiuixSkinMaterialTheme
 import com.sukisu.ultra.ui.util.ToolkitStatus
@@ -145,23 +148,27 @@ private fun ToolkitContent(state: ToolkitUiState, model: ToolkitViewModel) {
                 }
             }
             if (status == null && state.error != null) item {
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(stringResource(R.string.toolkit_error), style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        state.error,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    TextButton(onClick = { model.refresh() }) { Text(stringResource(R.string.toolkit_retry)) }
+                KernelToolPanel(innerPadding = PaddingValues(16.dp)) {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(stringResource(R.string.toolkit_error), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            state.error,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = kernelToolSupportingColor(),
+                        )
+                        TextButton(onClick = { model.refresh() }) { Text(stringResource(R.string.toolkit_retry)) }
+                    }
                 }
             }
             if (status != null && status.benchRecovered) item {
-                Text(
-                    stringResource(R.string.toolkit_bench_recovered),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
+                KernelToolPanel(innerPadding = PaddingValues(vertical = 12.dp)) {
+                    Text(
+                        stringResource(R.string.toolkit_bench_recovered),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = kernelToolSupportingColor(),
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
             }
             item { ManagerGroup() }
             item { SpoofingGroup(status, onEditFlags = { showFlags = true }) }
