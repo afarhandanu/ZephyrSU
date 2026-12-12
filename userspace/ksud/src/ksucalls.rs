@@ -222,9 +222,12 @@ pub fn runtime_mode() -> &'static str {
 }
 
 pub fn ensure_uapi_version_matched() -> anyhow::Result<()> {
+    // UAPI 7 only adds the UID policy snapshot/event ioctls, which ksud's boot flow does not
+    // depend on, so a UAPI 6 kernel keeps working with this ksud.
+    const MIN_COMPATIBLE_KERNEL_UAPI: u32 = 6;
     let kernel_uapi = get_info().uapi_version;
     let userspace_uapi = uapi_version();
-    if kernel_uapi != userspace_uapi {
+    if !(MIN_COMPATIBLE_KERNEL_UAPI..=userspace_uapi).contains(&kernel_uapi) {
         bail!(
             "UAPI version mismatch: kernel={kernel_uapi}, ksud={userspace_uapi}. Please update KernelSU!"
         );
@@ -372,6 +375,28 @@ pub fn get_sulog_fd() -> Result<RawFd> {
     let mut cmd = ksu_uapi::ksu_get_sulog_fd_cmd { flags: 0 };
     let result = ksuctl(ksu_uapi::KSU_IOCTL_GET_SULOG_FD, &raw mut cmd)?;
     Ok(result)
+}
+
+#[allow(dead_code)]
+pub fn get_uid_policy_snapshot(
+    cmd: &mut ksu_uapi::ksu_get_uid_policy_snapshot_cmd,
+    entries: &mut [ksu_uapi::ksu_uid_policy],
+) -> Result<()> {
+    cmd.entries = entries.as_mut_ptr() as u64;
+    cmd.capacity = u32::try_from(entries.len())?;
+    cmd.reserved = [0; 3];
+    ksuctl(ksu_uapi::KSU_IOCTL_GET_UID_POLICY_SNAPSHOT, cmd)?;
+    Ok(())
+}
+
+#[allow(dead_code)]
+pub fn get_uid_policy_event_fd(generation: u64) -> Result<RawFd> {
+    let mut cmd = ksu_uapi::ksu_get_uid_policy_event_fd_cmd {
+        generation,
+        flags: 0,
+        reserved: 0,
+    };
+    ksuctl(ksu_uapi::KSU_IOCTL_GET_UID_POLICY_EVENT_FD, &raw mut cmd)
 }
 
 /// Get mark status for a process (pid=0 returns total marked count)
