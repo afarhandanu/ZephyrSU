@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_module_preflash">Module pre-flash inspection</string>
+    <string name="settings_module_preflash_summary">Scan scripts and files before flashing to identify high-risk commands and potential conflicts</string>
+    <string name="module_preflash_title">Module Pre-flash Inspection</string>
+    <string name="module_preflash_scanning">Inspecting module package…</string>
+    <string name="module_preflash_safe_title">Safe</string>
+    <string name="module_preflash_safe_desc">Static scan passed. No suspicious or high-risk commands detected.</string>
+    <string name="module_preflash_notice_title">Notice</string>
+    <string name="module_preflash_warning_title">Warning</string>
+    <string name="module_preflash_danger_title">High Risk</string>
+    <string name="module_preflash_system_files">Modified system files (%1$d)</string>
+    <string name="module_preflash_scripts">Lifecycle scripts (%1$d)</string>
+    <string name="module_preflash_confirm_install">Install</string>
+    <string name="module_preflash_confirm_install_all">Install all (%1$d)</string>
+    <string name="module_preflash_abort">Abort</string>
+    <string name="module_preflash_risk_block_dev">Direct write to block device / partition</string>
+    <string name="module_preflash_risk_recursive_rm">Recursive deletion of root or critical partition</string>
+    <string name="module_preflash_risk_selinux">Attempt to disable SELinux enforcing mode</string>
+    <string name="module_preflash_risk_critical_sys">Replacement of core system libraries / binaries</string>
+    <string name="module_preflash_risk_sepolicy">Custom SELinux policy rules injection</string>
+    <string name="module_preflash_risk_lkm">Includes kernel module (.ko)</string>
+    <string name="module_preflash_risk_metamodule">Module is marked as metamodule</string>
+    <string name="module_preflash_risk_binary">Includes native ELF binary executable</string>
+    <string name="module_preflash_risk_webui">Includes WebUI dashboard</string>
+    <string name="module_preflash_risk_unreadable">Package archive is unreadable or empty</string>
+    <string name="module_preflash_inspect_failed">Failed to inspect module package. Proceed with caution only if you trust the source.</string>
+    <string name="module_preflash_by_author">by %1$s</string>
+    <string name="module_preflash_unknown_author">Unknown</string>
+</resources>

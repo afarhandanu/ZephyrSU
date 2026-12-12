@@ -780,6 +780,23 @@ fun SettingPagerMaterial(
                             )
                         },
                         {
+                            // Module pre-flash inspection (ported from MidoriSU).
+                            val preflashContext = androidx.compose.ui.platform.LocalContext.current
+                            var modulePreflash by remember {
+                                mutableStateOf(com.sukisu.ultra.ui.util.isModulePreflashEnabled(preflashContext))
+                            }
+                            SegmentedSwitchItem(
+                                icon = Icons.Filled.Security,
+                                title = stringResource(R.string.settings_module_preflash),
+                                summary = stringResource(R.string.settings_module_preflash_summary),
+                                checked = modulePreflash,
+                                onCheckedChange = {
+                                    modulePreflash = it
+                                    com.sukisu.ultra.ui.util.setModulePreflashEnabled(preflashContext, it)
+                                }
+                            )
+                        },
+                        {
                             // App Lock (ported from FinaSU, Milestone 2).
                             SegmentedListItem(
                                 onClick = actions.onOpenAuthentication,

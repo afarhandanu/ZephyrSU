@@ -921,6 +921,23 @@ fun SettingPagerMiuix(
                                 checked = uiState.isLateLoadMode || uiState.useSoftReboot,
                                 onCheckedChange = actions.onSetUseSoftReboot
                             )
+                            // Module pre-flash inspection (ported from MidoriSU).
+                            val preflashContext = androidx.compose.ui.platform.LocalContext.current
+                            var modulePreflash by remember {
+                                mutableStateOf(com.sukisu.ultra.ui.util.isModulePreflashEnabled(preflashContext))
+                            }
+                            SwitchPreference(
+                                title = stringResource(R.string.settings_module_preflash),
+                                summary = stringResource(R.string.settings_module_preflash_summary),
+                                startAction = {
+                                    Icon(Icons.Rounded.Security, modifier = Modifier.padding(end = 6.dp), contentDescription = stringResource(R.string.settings_module_preflash), tint = colorScheme.onBackground)
+                                },
+                                checked = modulePreflash,
+                                onCheckedChange = {
+                                    modulePreflash = it
+                                    com.sukisu.ultra.ui.util.setModulePreflashEnabled(preflashContext, it)
+                                },
+                            )
                             // App Lock (ported from FinaSU, Milestone 2).
                             ArrowPreference(
                                 title = stringResource(R.string.settings_category_authentication),
