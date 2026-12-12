@@ -31,6 +31,7 @@ object WallpaperConfig {
     private const val KEY_SEARCH_OPACITY = "search_opacity"
     private const val KEY_BAR_SHADE = "bar_shade"
     private const val KEY_BAR_BORDER_STYLE = "bar_border_style"
+    private const val KEY_DOCK_CONTENT_FADE = "dock_content_fade"
     private const val KEY_BLUR = "wallpaper_blur"
     private const val KEY_DIM = "wallpaper_dim"
     private const val KEY_DUAL_DIM = "wallpaper_dual_dim_enabled"
@@ -122,6 +123,13 @@ object WallpaperConfig {
 
     /** Shape of the border drawn along the top edge of the bottom bar (one of BAR_BORDER_*). */
     var barBorderStyle by mutableIntStateOf(DEFAULT_BAR_BORDER_STYLE)
+        private set
+
+    /**
+     * Whether page content fades out above the docked bottom bar instead of scrolling behind it,
+     * so it cannot show through the bar's icons and labels.
+     */
+    var dockContentFade by mutableStateOf(true)
         private set
 
     /** Background blur radius in dp. */
@@ -324,6 +332,10 @@ object WallpaperConfig {
         barShade = value.coerceIn(0f, 1f)
     }
 
+    fun updateDockContentFade(value: Boolean) {
+        dockContentFade = value
+    }
+
     fun cycleBarBorderStyle() {
         barBorderStyle = (barBorderStyle + 1) % BAR_BORDER_STYLE_COUNT
     }
@@ -477,6 +489,7 @@ object WallpaperConfig {
         barShade = prefs.getFloat(KEY_BAR_SHADE, DEFAULT_BAR_SHADE)
         barBorderStyle = prefs.getInt(KEY_BAR_BORDER_STYLE, DEFAULT_BAR_BORDER_STYLE)
             .coerceIn(0, BAR_BORDER_STYLE_COUNT - 1)
+        dockContentFade = prefs.getBoolean(KEY_DOCK_CONTENT_FADE, true)
         blur = prefs.getFloat(KEY_BLUR, 0f)
         dim = prefs.getFloat(KEY_DIM, DEFAULT_DIM)
         dualDimEnabled = prefs.getBoolean(KEY_DUAL_DIM, false)
@@ -523,6 +536,7 @@ object WallpaperConfig {
             putFloat(KEY_SEARCH_OPACITY, searchOpacity)
             putFloat(KEY_BAR_SHADE, barShade)
             putInt(KEY_BAR_BORDER_STYLE, barBorderStyle)
+            putBoolean(KEY_DOCK_CONTENT_FADE, dockContentFade)
             putFloat(KEY_BLUR, blur)
             putFloat(KEY_DIM, dim)
             putBoolean(KEY_DUAL_DIM, dualDimEnabled)
@@ -563,6 +577,7 @@ object WallpaperConfig {
         searchOpacity = DEFAULT_SEARCH_OPACITY
         barShade = DEFAULT_BAR_SHADE
         barBorderStyle = DEFAULT_BAR_BORDER_STYLE
+        dockContentFade = true
         blur = 0f
         dim = DEFAULT_DIM
         dualDimEnabled = false

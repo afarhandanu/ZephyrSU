@@ -434,7 +434,7 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
             summaryRes = R.string.settings_wallpaper_summary,
             icon = Icons.Filled.Wallpaper,
             route = Route.Wallpaper,
-            aliases = listOf("wallpaper", "background", "video", "wallpaper latar"),
+            aliases = listOf("wallpaper", "background", "video", "wallpaper latar", "dock", "bottom bar", "fade"),
         )
     )
     add(

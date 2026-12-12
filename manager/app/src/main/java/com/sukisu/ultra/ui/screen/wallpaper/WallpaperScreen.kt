@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
+import androidx.compose.material.icons.filled.Gradient
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Movie
@@ -132,6 +133,7 @@ data class WallpaperUiState(
     val searchOpacity: Float,
     val barShade: Float,
     val barBorderStyle: Int,
+    val dockContentFade: Boolean,
     val useWallpaperColor: Boolean,
     val multiBackgroundEnabled: Boolean,
     val homeBackgroundSelected: Boolean,
@@ -175,6 +177,7 @@ data class WallpaperScreenActions(
     val onSetSearchOpacity: (Float) -> Unit,
     val onSetBarShade: (Float) -> Unit,
     val onCycleBarBorderStyle: () -> Unit,
+    val onToggleDockContentFade: (Boolean) -> Unit,
     val onToggleUseWallpaperColor: (Boolean) -> Unit,
     val onToggleMultiBackground: (Boolean) -> Unit,
     val onPickHomeBackground: () -> Unit,
@@ -405,6 +408,7 @@ fun WallpaperScreen() {
         searchOpacity = WallpaperConfig.searchOpacity,
         barShade = WallpaperConfig.barShade,
         barBorderStyle = WallpaperConfig.barBorderStyle,
+        dockContentFade = WallpaperConfig.dockContentFade,
         useWallpaperColor = WallpaperConfig.useWallpaperColor,
         multiBackgroundEnabled = WallpaperConfig.multiBackgroundEnabled,
         homeBackgroundSelected = !WallpaperConfig.homeBackgroundUri.isNullOrEmpty(),
@@ -468,6 +472,10 @@ fun WallpaperScreen() {
             WallpaperConfig.updateBarShade(snapToPercent(it))
         },
         onCycleBarBorderStyle = { WallpaperConfig.cycleBarBorderStyle() },
+        onToggleDockContentFade = {
+            WallpaperConfig.updateDockContentFade(it)
+            WallpaperConfig.save(context)
+        },
         onToggleUseWallpaperColor = { enabled ->
             WallpaperConfig.updateUseWallpaperColor(enabled)
             WallpaperConfig.save(context)
@@ -926,6 +934,16 @@ fun WallpaperScreenMaterial(
                                     )
                                 )
                             },
+                        )
+                    }
+                    // Keeps page content from showing through the docked bottom bar.
+                    add {
+                        SegmentedSwitchItem(
+                            icon = Icons.Filled.Gradient,
+                            title = stringResource(R.string.wallpaper_dock_content_fade),
+                            summary = stringResource(R.string.wallpaper_dock_content_fade_summary),
+                            checked = state.dockContentFade,
+                            onCheckedChange = actions.onToggleDockContentFade,
                         )
                     }
                 },
