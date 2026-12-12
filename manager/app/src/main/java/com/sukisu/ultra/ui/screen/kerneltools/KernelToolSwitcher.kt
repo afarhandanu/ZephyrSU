@@ -25,8 +25,10 @@ import androidx.compose.material.icons.rounded.Unarchive
 import androidx.compose.material.icons.rounded.ViewModule
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
+import androidx.compose.material3.DropdownMenuPopupPositionProvider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorPosition
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Text
@@ -41,13 +43,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.group
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.sukisu.ultra.R
 import com.sukisu.ultra.ksuApp
@@ -221,15 +229,67 @@ fun KernelToolSwitchAction(tool: KernelTool) {
                 tint = MiuixTheme.colorScheme.onSurface,
             )
         }
+        // The arrow sits at a different place in each bar, so the menu is pinned to the end of
+        // the screen under the bar instead of to the arrow: it opens at the same spot everywhere.
+        val density = LocalDensity.current
+        val position = remember(density) {
+            with(density) {
+                ScreenEndMenuPosition(MenuScreenEndMargin.roundToPx(), MenuScreenBottomMargin.roundToPx())
+            }
+        }
         // The menu is a Material one; the Miuix skin provides no Material theme.
         MiuixSkinMaterialTheme {
-            KernelToolMenu(tool, showMenu) { showMenu = false }
+            KernelToolMenu(tool, showMenu, position) { showMenu = false }
         }
     }
 }
 
+/** Lines the menu up with the end edge of the page's cards. */
+private val MenuScreenEndMargin = 16.dp
+private val MenuScreenBottomMargin = 48.dp
+
+/** Places the menu right below its anchor, against the end edge of the screen. */
+private class ScreenEndMenuPosition(
+    private val endMargin: Int,
+    private val bottomMargin: Int,
+) : DropdownMenuPopupPositionProvider {
+    override var transformOrigin by mutableStateOf(TransformOrigin(1f, 0f))
+        private set
+
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+    ): IntOffset {
+        val maxX = (windowSize.width - popupContentSize.width).coerceAtLeast(0)
+        val endX = if (layoutDirection == LayoutDirection.Ltr) {
+            windowSize.width - endMargin - popupContentSize.width
+        } else {
+            endMargin
+        }
+        val x = endX.coerceIn(0, maxX)
+        val maxY = (windowSize.height - bottomMargin - popupContentSize.height).coerceAtLeast(0)
+        val y = anchorBounds.bottom.coerceIn(0, maxY)
+        // Grow out of the arrow.
+        val pivotX = if (popupContentSize.width > 0) {
+            ((anchorBounds.center.x - x).toFloat() / popupContentSize.width).coerceIn(0f, 1f)
+        } else {
+            1f
+        }
+        transformOrigin = TransformOrigin(pivotX, 0f)
+        return IntOffset(x, y)
+    }
+}
+
 @Composable
-private fun KernelToolMenu(currentTool: KernelTool, expanded: Boolean, onDismiss: () -> Unit) {
+private fun KernelToolMenu(
+    currentTool: KernelTool,
+    expanded: Boolean,
+    positionProvider: DropdownMenuPopupPositionProvider =
+        MenuDefaults.rememberDropdownMenuPopupPositionProvider(MenuAnchorPosition.Below),
+    onDismiss: () -> Unit,
+) {
     val context = LocalContext.current
     val navigator = LocalNavigator.current
     // The open tool is always listed, even one the Home tile would not offer.
@@ -239,6 +299,7 @@ private fun KernelToolMenu(currentTool: KernelTool, expanded: Boolean, onDismiss
     DropdownMenuPopup(
         expanded = expanded,
         onDismissRequest = onDismiss,
+        popupPositionProvider = positionProvider,
     ) {
         DropdownMenuGroup(shapes = MenuDefaults.groupShapes()) {
             tools.forEachIndexed { index, tool ->
