@@ -49,6 +49,7 @@ import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Policy
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Timer
@@ -937,6 +938,22 @@ fun SettingPagerMiuix(
                                 onCheckedChange = {
                                     modulePreflash = it
                                     com.sukisu.ultra.ui.util.setModulePreflashEnabled(preflashContext, it)
+                                },
+                            )
+                            // Apply compatible modules without a reboot (ported from MidoriSU). Off by default.
+                            var moduleAutoHotInstall by remember {
+                                mutableStateOf(com.sukisu.ultra.ui.util.isModuleAutoHotInstallEnabled(preflashContext))
+                            }
+                            SwitchPreference(
+                                title = stringResource(R.string.settings_module_auto_hot_install),
+                                summary = stringResource(R.string.settings_module_auto_hot_install_summary),
+                                startAction = {
+                                    Icon(Icons.Rounded.Bolt, modifier = Modifier.padding(end = 6.dp), contentDescription = stringResource(R.string.settings_module_auto_hot_install), tint = colorScheme.onBackground)
+                                },
+                                checked = moduleAutoHotInstall,
+                                onCheckedChange = {
+                                    moduleAutoHotInstall = it
+                                    com.sukisu.ultra.ui.util.setModuleAutoHotInstallEnabled(preflashContext, it)
                                 },
                             )
                             // App Lock (ported from FinaSU, Milestone 2).

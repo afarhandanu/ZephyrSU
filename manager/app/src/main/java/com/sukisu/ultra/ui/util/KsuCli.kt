@@ -288,7 +288,11 @@ fun flashModule(
             onStderr(message)
             return FlashResult(1, message, false)
         }
-        val cmd = "module install ${file.absolutePath}"
+        val cmd = if (isModuleAutoHotInstallEnabled(ksuApp)) {
+            "module install --auto-hot-install ${file.absolutePath}"
+        } else {
+            "module install ${file.absolutePath}"
+        }
         val result = flashWithIO("${getKsuDaemonPath()} $cmd", onStdout, onStderr)
         Log.i("KernelSU", "install module $uri result: $result")
         if (shouldDeleteSourceAfterInstall(deleteSourceOnSuccess, result.isSuccess)) {

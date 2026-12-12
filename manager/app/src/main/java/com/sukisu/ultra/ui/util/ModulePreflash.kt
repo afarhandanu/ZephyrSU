@@ -332,3 +332,15 @@ fun setModulePreflashEnabled(context: Context, enabled: Boolean) {
     context.getSharedPreferences(PREFLASH_PREFS, Context.MODE_PRIVATE)
         .edit().putBoolean(KEY_MODULE_PREFLASH, enabled).apply()
 }
+
+private const val KEY_MODULE_AUTO_HOT_INSTALL = "module_auto_hot_install"
+
+/** Whether modules with nothing that waits for boot are applied without a reboot. Default false. */
+fun isModuleAutoHotInstallEnabled(context: Context): Boolean =
+    context.getSharedPreferences(PREFLASH_PREFS, Context.MODE_PRIVATE)
+        .getBoolean(KEY_MODULE_AUTO_HOT_INSTALL, false)
+
+fun setModuleAutoHotInstallEnabled(context: Context, enabled: Boolean) {
+    context.getSharedPreferences(PREFLASH_PREFS, Context.MODE_PRIVATE)
+        .edit().putBoolean(KEY_MODULE_AUTO_HOT_INSTALL, enabled).apply()
+}
