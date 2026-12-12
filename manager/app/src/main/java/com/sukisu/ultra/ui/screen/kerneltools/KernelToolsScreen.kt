@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Terminal
+import androidx.compose.material.icons.outlined.DataObject
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -45,6 +46,7 @@ private class KernelToolEntry(
 // Kernel tools ported from MidoriSU (midori01/KernelSU). Each tool adds one row here.
 private val kernelToolEntries = listOf(
     KernelToolEntry(R.string.dmesg_title, R.string.dmesg_summary, Icons.Outlined.Terminal, Route.Dmesg),
+    KernelToolEntry(R.string.kallsyms_title, R.string.kallsyms_summary, Icons.Outlined.DataObject, Route.Kallsyms),
 )
 
 @Composable
