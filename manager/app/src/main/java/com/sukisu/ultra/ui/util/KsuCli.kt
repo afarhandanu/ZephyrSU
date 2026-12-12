@@ -223,6 +223,12 @@ fun undoUninstallModule(id: String): Boolean {
     return result
 }
 
+/** Runs a raw boot image flash script; the reboot action shows only on success. */
+fun flashBootImgCmd(cmd: String, onStdout: (String) -> Unit, onStderr: (String) -> Unit): FlashResult {
+    val res = flashWithIO(cmd, onStdout, onStderr)
+    return FlashResult(res.code, res.err.joinToString("\n"), res.isSuccess)
+}
+
 fun uninstallModule(id: String): Boolean {
     val cmd = "module uninstall $id"
     val result = execKsud(cmd, true)

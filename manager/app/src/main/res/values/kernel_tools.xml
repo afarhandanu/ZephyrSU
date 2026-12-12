@@ -71,4 +71,13 @@
     <string name="crash_reload">Reload</string>
     <string name="crash_share">Share</string>
     <string name="crash_copied">Line copied</string>
+    <string name="flash_boot_img">Flash boot image</string>
+    <string name="flash_boot_img_summary">Write a boot.img file straight to the boot partition</string>
+    <string name="flash_boot_img_warning">This writes the selected image straight to the boot partition of the active slot. Nothing is patched. A wrong or broken image will stop the phone from booting, and you will need fastboot or recovery to fix it. Only flash an image made for this exact device and firmware, and keep a backup of your current boot image (Settings > Backup).</string>
+    <string name="flash_boot_img_none_selected">No image selected</string>
+    <string name="flash_boot_img_select">Select boot image</string>
+    <string name="flash_boot_img_confirm_title">Flash this boot image?</string>
+    <string name="flash_boot_img_confirm_message">%1$s will overwrite the boot partition of the active slot. This cannot be undone from the app if the phone no longer boots.</string>
+    <string name="flash_boot_img_confirm_flash">Flash</string>
+    <string name="flash_boot_img_confirm_countdown">Flash (%1$d)</string>
 </resources>
