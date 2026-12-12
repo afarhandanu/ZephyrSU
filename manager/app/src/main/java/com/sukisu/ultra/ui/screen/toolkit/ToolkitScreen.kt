@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.delay
 import com.sukisu.ultra.Natives
 import com.sukisu.ultra.R
 import com.sukisu.ultra.ui.LocalUiMode
@@ -280,15 +281,27 @@ private fun UmountGroup(status: ToolkitStatus?, enabled: Boolean, model: Toolkit
         else -> null
     }
     val supported = status?.kernelUmountSupported == true
+    // Saving features while a benchmark runs must wait: the benchmark holds some at temporary values.
+    val benchRunning = status?.benchRunning == true
+    LaunchedEffect(benchRunning) {
+        while (benchRunning) {
+            delay(5000)
+            model.refresh()
+        }
+    }
     SegmentedColumn(
         title = stringResource(R.string.toolkit_umount),
         content = listOf(
             {
                 SegmentedSwitchItem(
                     title = stringResource(R.string.toolkit_kernel_umount),
-                    summary = if (status != null && !supported) stringResource(R.string.toolkit_unsupported) else provider,
+                    summary = when {
+                        status != null && !supported -> stringResource(R.string.toolkit_unsupported)
+                        benchRunning -> stringResource(R.string.toolkit_bench_wait)
+                        else -> provider
+                    },
                     checked = status?.kernelUmount == true,
-                    enabled = enabled && supported,
+                    enabled = enabled && supported && !benchRunning,
                     onCheckedChange = { model.setKernelUmount(it) },
                 )
             },

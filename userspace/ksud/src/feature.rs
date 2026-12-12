@@ -570,6 +570,14 @@ pub fn save_config() -> Result<()> {
         }
     }
 
+    // A toolkit benchmark holds sulog, adb_root and su_compat at temporary
+    // values. Persist the values it is going to put back, not those.
+    for (id, value) in crate::toolkit::pending_features() {
+        if let Some(saved) = features.get_mut(&id) {
+            *saved = value;
+        }
+    }
+
     save_binary_config(&features)?;
     println!(
         "Current feature states saved to config file ({} features)",

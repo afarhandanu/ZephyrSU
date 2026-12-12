@@ -95,13 +95,21 @@ fun flashBootImage(
             img_path='$escapedCachePath'
             img_size=§(wc -c < "§img_path")
             dev_size=§(blockdev --getsize64 "§boot_dev" 2>/dev/null || true)
-            if [ -n "§dev_size" ] && [ "§dev_size" -gt 0 ] 2>/dev/null; then
-                if [ "§img_size" -gt "§dev_size" ]; then
-                    echo "Error: Image size (§img_size bytes) exceeds partition size (§dev_size bytes)!" >&2
-                    exit 1
-                fi
-                echo "Image size: §img_size bytes, Partition size: §dev_size bytes"
+            case "§dev_size" in ''|*[!0-9]*) dev_size= ;; esac
+            if [ -z "§dev_size" ]; then
+                sectors=§(cat "/sys/class/block/§(basename "§boot_dev")/size" 2>/dev/null || true)
+                case "§sectors" in ''|*[!0-9]*) ;; *) dev_size=§((sectors * 512)) ;; esac
             fi
+            # Never write without knowing the image fits.
+            if [ -z "§dev_size" ] || [ "§dev_size" -le 0 ]; then
+                echo "Error: Cannot read the size of §boot_dev. Nothing was written." >&2
+                exit 1
+            fi
+            if [ "§img_size" -gt "§dev_size" ]; then
+                echo "Error: Image size (§img_size bytes) exceeds partition size (§dev_size bytes)!" >&2
+                exit 1
+            fi
+            echo "Image size: §img_size bytes, Partition size: §dev_size bytes"
 
             echo "Flashing boot image to §boot_dev..."
             if dd if="§img_path" of="§boot_dev" bs=1M conv=fsync; then

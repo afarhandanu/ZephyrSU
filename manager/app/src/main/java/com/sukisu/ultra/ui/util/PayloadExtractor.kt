@@ -373,7 +373,7 @@ object PayloadExtractor {
             }
         }
 
-        fun extractPartitionToByteArray(partitionName: String): ByteArray {
+        fun extractPartitionToByteArray(partitionName: String, isCancelled: () -> Boolean = { false }): ByteArray {
             val partItem = partitions.find { it.name == partitionName }
             if (partItem?.isIncremental == true) {
                 throw IOException("Incremental partition cannot be extracted without base image")
@@ -393,6 +393,7 @@ object PayloadExtractor {
             val blockSize = manifest.blockSize.toLong()
 
             for (op in partition.operationsList) {
+                if (isCancelled()) throw IOException("Cancelled")
                 val dataType = op.getType()
                 if (dataType == InstallOperation.Type.ZERO || dataType == InstallOperation.Type.DISCARD) continue
                 val dataLenLong = op.dataLength
@@ -779,9 +780,9 @@ object PayloadExtractor {
             }
         }
 
-        fun extractArbFast(partitionName: String): ArbExtractor.ArbInfo? {
+        fun extractArbFast(partitionName: String, isCancelled: () -> Boolean = { false }): ArbExtractor.ArbInfo? {
             val bytes = try {
-                extractPartitionToByteArray(partitionName)
+                extractPartitionToByteArray(partitionName, isCancelled)
             } catch (_: Throwable) {
                 null
             } ?: return null

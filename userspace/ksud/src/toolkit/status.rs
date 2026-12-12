@@ -22,6 +22,8 @@ pub(super) struct Status {
     umount: Umount,
     /// True when feature values left by an interrupted benchmark were put back.
     bench_recovered: bool,
+    /// True while a benchmark holds sulog, adb_root and su_compat at temporary values.
+    bench_running: bool,
 }
 
 #[derive(Serialize)]
@@ -189,5 +191,6 @@ pub(super) fn status() -> Status {
             provider: umount_provider(),
         },
         bench_recovered,
+        bench_running: bench::running(),
     }
 }

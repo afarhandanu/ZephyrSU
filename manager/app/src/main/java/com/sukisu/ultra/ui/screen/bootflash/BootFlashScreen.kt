@@ -3,6 +3,7 @@ package com.sukisu.ultra.ui.screen.bootflash
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -155,14 +156,19 @@ private fun BootFlashContent() {
                     OutlinedButton(
                         modifier = Modifier.fillMaxWidth(),
                         onClick = {
-                            pickImage.launch(Intent(Intent.ACTION_GET_CONTENT).apply {
-                                type = "*/*"
-                                putExtra(
-                                    Intent.EXTRA_MIME_TYPES,
-                                    arrayOf("application/octet-stream", "application/x-raw-disk-image", "application/x-disk-image", "*/*")
-                                )
-                                addCategory(Intent.CATEGORY_OPENABLE)
-                            })
+                            // A device without a file picker app throws here.
+                            try {
+                                pickImage.launch(Intent(Intent.ACTION_GET_CONTENT).apply {
+                                    type = "*/*"
+                                    putExtra(
+                                        Intent.EXTRA_MIME_TYPES,
+                                        arrayOf("application/octet-stream", "application/x-raw-disk-image", "application/x-disk-image", "*/*")
+                                    )
+                                    addCategory(Intent.CATEGORY_OPENABLE)
+                                })
+                            } catch (_: Exception) {
+                                Toast.makeText(context, R.string.flash_boot_img_no_picker, Toast.LENGTH_LONG).show()
+                            }
                         },
                     ) {
                         Text(stringResource(R.string.flash_boot_img_select))
