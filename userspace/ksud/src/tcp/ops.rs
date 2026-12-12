@@ -192,7 +192,7 @@ impl Paths {
             available,
             items,
             module,
-            boot_errors: record.map(|boot| boot.errors).unwrap_or_default(),
+            boot_errors: record.map_or_default(|boot| boot.errors),
         }
     }
 
