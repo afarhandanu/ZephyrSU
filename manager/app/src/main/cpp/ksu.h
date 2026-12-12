@@ -78,6 +78,10 @@ int dynamic_manager_set(struct ksu_manager_cmd *cmd);
 
 bool get_allow_list(struct ksu_new_get_allow_list_cmd *);
 
+int get_uid_policy_snapshot(struct ksu_get_uid_policy_snapshot_cmd *cmd);
+
+int get_uid_policy_event_fd(uint64_t generation);
+
 bool get_full_version(char* buff);
 bool get_hook_type(char *buff);
 

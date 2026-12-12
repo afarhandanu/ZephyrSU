@@ -166,6 +166,15 @@ object Natives {
         external get
 
     /**
+     * Oldest kernel UAPI this manager still drives fully. UAPI 7 only adds the UID policy
+     * snapshot/event ioctls, which the manager does not depend on, so a UAPI 6 kernel keeps working.
+     */
+    const val MINIMAL_COMPATIBLE_KERNEL_UAPI = 6
+
+    fun isKernelUapiCompatible(): Boolean =
+        kernelUAPIVersion in MINIMAL_COMPATIBLE_KERNEL_UAPI..managerUAPIVersion
+
+    /**
      * Root through some other means, no ZephyrSU kernel. Kernel calls just return defaults here,
      * so the pages can be opened and browsed.
      */
@@ -174,7 +183,7 @@ object Natives {
     fun isFullFeatured(): Boolean {
         val kernelFullVersion = getFullVersion()
         return (kernelFullVersion != null && isVersionLessThan(kernelFullVersion, MINIMAL_SUPPORTED_KERNEL_FULL)) ||
-                isManager && kernelUAPIVersion == managerUAPIVersion && rootAvailable() ||
+                isManager && isKernelUapiCompatible() && rootAvailable() ||
                 isPreviewMode()
     }
 

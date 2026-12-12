@@ -288,7 +288,7 @@ class MainActivity : FragmentActivity() {
         }
 
         val isManager = Natives.isManager
-        if (isManager && Natives.kernelUAPIVersion == Natives.managerUAPIVersion) install()
+        if (isManager && Natives.isKernelUapiCompatible()) install()
 
         if (savedInstanceState == null) intent?.let { intentChannel.trySend(it) }
 
