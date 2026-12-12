@@ -236,6 +236,18 @@ struct ksu_extension_umount_cmd {
 #define KSU_VERSION_SPOOF_IO_GET   1u
 #define KSU_VERSION_SPOOF_IO_SET   2u
 #define KSU_VERSION_SPOOF_IO_RESET 3u
+/*
+ * GET_INFO flag overrides (runtime only, never applied to root callers).
+ * These ops reuse struct ksu_version_spoof_cmd so its layout stays unchanged:
+ *   working_version = flag values, uapi_version = which flags are overridden.
+ * Only bits in KSU_VERSION_SPOOF_FLAGS_EDITABLE are accepted. Kernels without
+ * these ops answer -EINVAL.
+ */
+#define KSU_VERSION_SPOOF_IO_GET_FLAGS   4u
+#define KSU_VERSION_SPOOF_IO_SET_FLAGS   5u
+#define KSU_VERSION_SPOOF_IO_RESET_FLAGS 6u
+/* KSU_GET_INFO_FLAG_LKM | KSU_GET_INFO_FLAG_LATE_LOAD | KSU_GET_INFO_FLAG_PR_BUILD */
+#define KSU_VERSION_SPOOF_FLAGS_EDITABLE ((1u << 0) | (1u << 2) | (1u << 3))
 #define KSU_VERSION_SPOOF_WORKING_VERSION (1u << 0)
 #define KSU_VERSION_SPOOF_FULL_VERSION    (1u << 1)
 #define KSU_VERSION_SPOOF_UAPI_VERSION    (1u << 2)

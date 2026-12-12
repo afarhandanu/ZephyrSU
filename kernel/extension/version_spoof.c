@@ -6,6 +6,7 @@
  * constants. They affect the public GET_INFO / GET_FULL_VERSION responses,
  * and therefore can make a Manager misjudge kernel compatibility.
  */
+#include <linux/cred.h>
 #include <linux/errno.h>
 #include <linux/mutex.h>
 #include <linux/string.h>
@@ -23,6 +24,18 @@ struct version_spoof_state {
 
 static DEFINE_MUTEX(version_spoof_lock);
 static struct version_spoof_state version_spoof;
+/* GET_INFO flag overrides; kept apart so the version RESET op leaves them alone. */
+static u32 version_spoof_flags_mask;
+static u32 version_spoof_flags_value;
+
+static u32 version_spoof_apply_flags_locked(u32 flags)
+{
+    /* Root (ksud) always sees the real flags; boot logic depends on them. */
+    if (!version_spoof_flags_mask || uid_eq(current_uid(), GLOBAL_ROOT_UID))
+        return flags;
+    return (flags & ~version_spoof_flags_mask) |
+           (version_spoof_flags_value & version_spoof_flags_mask);
+}
 
 static int version_spoof_apply(const struct ksu_version_spoof_cmd *cmd)
 {
@@ -81,6 +94,28 @@ int ksu_extension_version_spoof_io(u32 id, void __user *raw)
         memset(&version_spoof, 0, sizeof(version_spoof));
         mutex_unlock(&version_spoof_lock);
         break;
+    case KSU_VERSION_SPOOF_IO_GET_FLAGS:
+        mutex_lock(&version_spoof_lock);
+        cmd.working_version = version_spoof_flags_value;
+        cmd.uapi_version = version_spoof_flags_mask;
+        mutex_unlock(&version_spoof_lock);
+        if (copy_to_user(raw, &cmd, sizeof(cmd)))
+            return -EFAULT;
+        break;
+    case KSU_VERSION_SPOOF_IO_SET_FLAGS:
+        if (cmd.uapi_version & ~KSU_VERSION_SPOOF_FLAGS_EDITABLE)
+            return -EINVAL;
+        mutex_lock(&version_spoof_lock);
+        version_spoof_flags_mask = cmd.uapi_version;
+        version_spoof_flags_value = cmd.working_version & cmd.uapi_version;
+        mutex_unlock(&version_spoof_lock);
+        break;
+    case KSU_VERSION_SPOOF_IO_RESET_FLAGS:
+        mutex_lock(&version_spoof_lock);
+        version_spoof_flags_mask = 0;
+        version_spoof_flags_value = 0;
+        mutex_unlock(&version_spoof_lock);
+        break;
     default:
         ret = -EINVAL;
         break;
@@ -93,6 +128,8 @@ int ksu_extension_version_spoof_wipe(u32 id)
 {
     mutex_lock(&version_spoof_lock);
     memset(&version_spoof, 0, sizeof(version_spoof));
+    version_spoof_flags_mask = 0;
+    version_spoof_flags_value = 0;
     mutex_unlock(&version_spoof_lock);
     return 0;
 }
@@ -104,6 +141,7 @@ void ksu_version_spoof_apply_info(struct ksu_get_info_cmd *cmd)
         cmd->version = version_spoof.working_version;
     if (version_spoof.mask & KSU_VERSION_SPOOF_UAPI_VERSION)
         cmd->uapi_version = version_spoof.uapi_version;
+    cmd->flags = version_spoof_apply_flags_locked(cmd->flags);
     mutex_unlock(&version_spoof_lock);
 }
 
@@ -112,6 +150,7 @@ void ksu_version_spoof_apply_info_legacy(struct ksu_get_info_legacy_cmd *cmd)
     mutex_lock(&version_spoof_lock);
     if (version_spoof.mask & KSU_VERSION_SPOOF_WORKING_VERSION)
         cmd->version = version_spoof.working_version;
+    cmd->flags = version_spoof_apply_flags_locked(cmd->flags);
     mutex_unlock(&version_spoof_lock);
 }
 

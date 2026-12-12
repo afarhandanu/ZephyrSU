@@ -15,6 +15,7 @@ import androidx.compose.material.icons.outlined.DataObject
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.BugReport
+import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material3.LargeFlexibleTopAppBar
@@ -57,6 +58,7 @@ private val kernelToolEntries = listOf(
     KernelToolEntry(R.string.flash_boot_img, R.string.flash_boot_img_summary, Icons.Outlined.Memory, Route.BootFlash),
     KernelToolEntry(R.string.payload_extract_title, R.string.payload_extract_summary, Icons.Outlined.Unarchive, Route.Payload),
     KernelToolEntry(R.string.tcp_title, R.string.tcp_tools_summary, Icons.Outlined.Speed, Route.Tcp),
+    KernelToolEntry(R.string.toolkit_title, R.string.toolkit_tools_summary, Icons.Outlined.Build, Route.Toolkit),
 )
 
 @Composable

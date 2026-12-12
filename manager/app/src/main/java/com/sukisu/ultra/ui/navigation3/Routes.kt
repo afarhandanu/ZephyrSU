@@ -259,6 +259,14 @@ sealed interface Route : NavKey, Parcelable {
 
     @Parcelize
     @Serializable
+    data object Toolkit : Route
+
+    @Parcelize
+    @Serializable
+    data object ToolkitBench : Route
+
+    @Parcelize
+    @Serializable
     data object NetIsolate : Route
 
     @Parcelize
