@@ -31,10 +31,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -1281,14 +1279,12 @@ private fun BentoDeviceSpecsCard(
             Icon(Icons.Outlined.Android, null)
         })
         add(BentoSpec("manager", customText(CustomTextKey.HOME_INFO_MANAGER_VERSION), systemInfo.managerVersion, false) {
+            // The Wind Spirit artwork cropped to its own bounds, so it fills the same
+            // 24dp box as the Material icons of the other rows.
             Icon(
-                painter = painterResource(R.drawable.ic_launcher_monochrome),
+                painter = painterResource(R.drawable.ic_zephyr_logo_mono),
                 contentDescription = null,
-                modifier = Modifier
-                    .size(24.dp)
-                    .wrapContentSize(unbounded = true)
-                    .requiredSize(40.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(24.dp),
             )
         })
         add(BentoSpec("fingerprint", customText(CustomTextKey.HOME_INFO_FINGERPRINT), systemInfo.fingerprint, true) {
