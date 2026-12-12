@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import com.sukisu.ultra.ui.component.modulepreflash.ModulePreflashDialog
 import com.sukisu.ultra.R
 import com.sukisu.ultra.ui.component.KeyEventBlocker
 import com.sukisu.ultra.ui.component.material.ExpressiveScaffold
@@ -62,6 +63,16 @@ fun FlashScreenMaterial(
         JailbreakFlashWarningDialog(
             onConfirm = actions.onConfirmJailbreakWarning,
             onDismiss = actions.onDismissJailbreakWarning,
+        )
+    }
+    if (state.showPreflashDialog) {
+        ModulePreflashDialog(
+            show = true,
+            results = state.preflashResults,
+            isInspecting = state.isPreflashInspecting,
+            hasError = state.preflashError,
+            onConfirm = actions.onConfirmPreflash,
+            onDismiss = actions.onDismissPreflash,
         )
     }
 
