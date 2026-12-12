@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.DataObject
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -94,6 +95,7 @@ enum class KernelTool(
     Kallsyms("kallsyms", R.string.kallsyms_title, Icons.Rounded.DataObject, Route.Kallsyms),
     KernelModule("kmod", R.string.kernel_modules, Icons.Rounded.ViewModule, Route.KmodRegistry),
     Tcp("tcp", R.string.tcp_title, Icons.Rounded.NetworkCheck, Route.Tcp),
+    Toolkit("toolkit", R.string.toolkit_title, Icons.Rounded.Build, Route.Toolkit),
     Susfs("susfs", R.string.extension_susfs_title, KernelToolSusIcon, Route.SuSFS()),
     BootFlash("bootflash", R.string.flash_boot_img, Icons.Rounded.Memory, Route.BootFlash);
 

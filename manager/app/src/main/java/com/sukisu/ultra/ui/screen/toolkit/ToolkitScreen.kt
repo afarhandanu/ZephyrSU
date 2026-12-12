@@ -59,6 +59,8 @@ import com.sukisu.ultra.ui.component.material.TopBarBackButton
 import com.sukisu.ultra.ui.component.material.expressiveTopAppBarColors
 import com.sukisu.ultra.ui.navigation3.LocalNavigator
 import com.sukisu.ultra.ui.navigation3.Route
+import com.sukisu.ultra.ui.screen.kerneltools.KernelTool
+import com.sukisu.ultra.ui.screen.kerneltools.KernelToolTitle
 import com.sukisu.ultra.ui.theme.MiuixSkinMaterialTheme
 import com.sukisu.ultra.ui.util.ToolkitStatus
 import com.sukisu.ultra.ui.viewmodel.ToolkitUiState
@@ -117,7 +119,9 @@ private fun ToolkitContent(state: ToolkitUiState, model: ToolkitViewModel) {
     ExpressiveScaffold(
         topBar = {
             LargeFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.toolkit_title)) },
+                title = {
+                    KernelToolTitle(KernelTool.Toolkit) { Text(stringResource(R.string.toolkit_title)) }
+                },
                 navigationIcon = { TopBarBackButton(onClick = { navigator.pop() }) },
                 scrollBehavior = scrollBehavior,
                 colors = expressiveTopAppBarColors(),
