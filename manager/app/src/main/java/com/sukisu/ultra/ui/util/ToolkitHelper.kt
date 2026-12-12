@@ -22,6 +22,8 @@ internal data class ToolkitStatus(
     val kernelUmountSupported: Boolean,
     val provider: String,
     val benchRecovered: Boolean,
+    /** A benchmark is holding sulog, adb root and su_compat at temporary values. */
+    val benchRunning: Boolean,
 ) {
     /** Flags as this app sees them. */
     val flags get() = (realFlags and flagsMask.inv()) or (flagsValue and flagsMask)
@@ -87,6 +89,7 @@ internal object ToolkitHelper {
             kernelUmountSupported = umount.getBoolean("kernel_umount_supported"),
             provider = umount.getString("provider"),
             benchRecovered = json.optBoolean("bench_recovered"),
+            benchRunning = json.optBoolean("bench_running"),
         )
     }
 

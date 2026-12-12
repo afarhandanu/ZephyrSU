@@ -1,9 +1,11 @@
 //! sucompat system call overhead benchmark, ported from MidoriSU
 //! (midori01/KernelSU, userspace/ksud/src/toolkit/bench.rs).
 //!
-//! The run turns sulog and adb_root off and toggles su_compat. The previous
-//! values are written to a restore file first, so an interrupted run is
-//! repaired by the next `toolkit status` or `toolkit bench`.
+//! The run turns sulog and adb_root off, toggles su_compat and pins the CPU
+//! frequency. The previous values are written to a restore file first, so an
+//! interrupted run is repaired by the next `toolkit status` or `toolkit bench`.
+//! The file carries the boot id: after a reboot the kernel is back on its
+//! persisted values and the file is dropped instead of applied.
 
 use crate::defs::TOOLKIT_DIR;
 use crate::{feature_id::FeatureId, ksucalls};
@@ -17,9 +19,11 @@ use std::os::fd::AsRawFd;
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::time::{Duration, SystemTime};
 
 const ITERATIONS: u32 = 500_000;
 const RESTORE_FILE: &str = "bench.restore";
+const BOOT_ID_PATH: &str = "/proc/sys/kernel/random/boot_id";
 const FEATURES: [FeatureId; 3] = [FeatureId::Sulog, FeatureId::AdbRoot, FeatureId::SuCompat];
 
 #[derive(Serialize, Deserialize)]
@@ -65,16 +69,56 @@ impl Frequency {
     }
 
     fn restore(&mut self) -> Result<()> {
-        let restore_value =
-            fs::set_permissions(&self.path, fs::Permissions::from_mode(self.mode | 0o200))
-                .and_then(|()| fs::write(&self.path, &self.value));
-        let restore_mode = fs::set_permissions(&self.path, fs::Permissions::from_mode(self.mode));
-        restore_value
-            .and(restore_mode)
-            .context("restore CPU frequency and mode")?;
+        restore_frequency(&self.path, &self.value, self.mode)?;
         self.applied = false;
         Ok(())
     }
+
+    fn saved(&self) -> SavedFrequency {
+        SavedFrequency {
+            path: self.path.clone(),
+            value: self.value.clone(),
+            mode: self.mode,
+        }
+    }
+}
+
+fn restore_frequency(path: &Path, value: &str, mode: u32) -> Result<()> {
+    let restore_value = fs::set_permissions(path, fs::Permissions::from_mode(mode | 0o200))
+        .and_then(|()| fs::write(path, value));
+    let restore_mode = fs::set_permissions(path, fs::Permissions::from_mode(mode));
+    restore_value
+        .and(restore_mode)
+        .context("restore CPU frequency and mode")
+}
+
+/// `scaling_max_freq` as it was before the benchmark pinned it.
+#[derive(Serialize, Deserialize)]
+struct SavedFrequency {
+    path: PathBuf,
+    value: String,
+    mode: u32,
+}
+
+impl SavedFrequency {
+    fn restore(&self) -> Result<()> {
+        ensure!(
+            self.path.starts_with("/sys/devices/system/cpu")
+                && self.path.ends_with("cpufreq/scaling_max_freq"),
+            "unexpected cpufreq path {}",
+            self.path.display()
+        );
+        restore_frequency(&self.path, &self.value, self.mode)
+    }
+}
+
+/// Contents of the restore file, written before the benchmark changes anything.
+#[derive(Serialize, Deserialize)]
+struct Saved {
+    boot_id: String,
+    features: [u64; 3],
+    #[serde(default)]
+    freq: Option<SavedFrequency>,
 }
 
 #[derive(Default)]
@@ -364,8 +408,66 @@ fn restore_path() -> PathBuf {
     Path::new(TOOLKIT_DIR).join(RESTORE_FILE)
 }
 
-/// Put back feature values left behind by a benchmark that was killed.
-/// Does nothing while a benchmark is running or when nothing is pending.
+fn boot_id() -> String {
+    fs::read_to_string(BOOT_ID_PATH)
+        .unwrap_or_default()
+        .trim()
+        .to_owned()
+}
+
+/// Whether `path` was last written after the kernel booted.
+fn written_this_boot(path: &Path) -> bool {
+    let Ok(modified) = fs::metadata(path).and_then(|meta| meta.modified()) else {
+        return false;
+    };
+    let mut uptime = unsafe { std::mem::zeroed::<libc::timespec>() };
+    if unsafe { libc::clock_gettime(libc::CLOCK_BOOTTIME, &raw mut uptime) } != 0 {
+        return false;
+    }
+    SystemTime::now()
+        .checked_sub(Duration::from_secs(uptime.tv_sec as u64))
+        .is_some_and(|booted| modified >= booted)
+}
+
+/// Read the restore file. `None` when there is none, it cannot be parsed or
+/// it was written during an earlier boot.
+fn read_saved() -> Option<Saved> {
+    let path = restore_path();
+    let text = fs::read_to_string(&path).ok()?;
+    let current = boot_id();
+    if let Ok(saved) = serde_json::from_str::<Saved>(&text) {
+        return (saved.boot_id == current).then_some(saved);
+    }
+    // Files written before the boot id was recorded hold the three feature values only.
+    let features = serde_json::from_str::<[u64; 3]>(&text).ok()?;
+    written_this_boot(&path).then_some(Saved {
+        boot_id: current,
+        features,
+        freq: None,
+    })
+}
+
+/// Feature values a running or interrupted benchmark is going to put back.
+/// `feature save` persists these instead of the benchmark's temporary values.
+#[must_use]
+pub fn pending_features() -> Vec<(u32, u64)> {
+    read_saved().map_or_else(Vec::new, |saved| {
+        FEATURES
+            .into_iter()
+            .map(|id| id as u32)
+            .zip(saved.features)
+            .collect()
+    })
+}
+
+/// Whether a benchmark is running right now.
+pub(super) fn running() -> bool {
+    matches!(try_lock_bench(), Ok(None))
+}
+
+/// Put back feature values and the CPU frequency left behind by a benchmark
+/// that was killed. Does nothing while a benchmark is running or when nothing
+/// is pending.
 pub(super) fn recover() -> Result<bool> {
     let path = restore_path();
     if !path.exists() {
@@ -378,20 +480,25 @@ pub(super) fn recover() -> Result<bool> {
 }
 
 fn recover_locked() -> Result<bool> {
-    let path = restore_path();
-    let Ok(text) = fs::read_to_string(&path) else {
+    let saved = read_saved();
+    // One attempt only: a file that is stale, truncated or cannot be applied
+    // must not block every later status read and benchmark.
+    let _ = fs::remove_file(restore_path());
+    let Some(saved) = saved else {
         return Ok(false);
     };
-    let Ok(saved) = serde_json::from_str::<[u64; 3]>(&text) else {
-        // A truncated file cannot be restored from; keeping it would block every later run.
-        let _ = fs::remove_file(&path);
-        return Ok(false);
-    };
-    for (id, value) in FEATURES.into_iter().zip(saved).rev() {
-        ksucalls::set_feature(id as u32, value)
-            .with_context(|| format!("restore {}", id.name()))?;
+    let mut errors = Vec::new();
+    for (id, value) in FEATURES.into_iter().zip(saved.features).rev() {
+        if let Err(err) = ksucalls::set_feature(id as u32, value) {
+            errors.push(format!("restore {}: {err}", id.name()));
+        }
     }
-    fs::remove_file(&path).context("remove benchmark restore file")?;
+    if let Some(freq) = &saved.freq
+        && let Err(err) = freq.restore()
+    {
+        errors.push(format!("{err:#}"));
+    }
+    ensure!(errors.is_empty(), "{}", errors.join(", "));
     Ok(true)
 }
 
@@ -446,7 +553,9 @@ pub(super) fn run(stable: bool, cpu: Option<u32>) -> Result<Report> {
     let Some(_lock) = try_lock_bench()? else {
         bail!("benchmark already running");
     };
-    recover_locked()?;
+    if let Err(err) = recover_locked() {
+        log::warn!("toolkit bench: recovery failed: {err:#}");
+    }
     detach_supervisor()?;
     let cpu = match cpu {
         Some(cpu) => cpu,
@@ -469,7 +578,18 @@ pub(super) fn run(stable: bool, cpu: Option<u32>) -> Result<Report> {
 
     let mut restore = Restore::default();
     let result = (|| -> Result<Report> {
-        let freq_mhz = if let Some((freq, khz)) = frequency(cpu, stable)? {
+        let target = frequency(cpu, stable)?;
+        let saved = Saved {
+            boot_id: boot_id(),
+            features: [states[0].value, states[1].value, states[2].value],
+            freq: target.as_ref().map(|(freq, _)| freq.saved()),
+        };
+        // Written under another name first so a reader never sees half a file.
+        let staged = restore_path().with_extension("tmp");
+        fs::write(&staged, serde_json::to_string(&saved)?)
+            .and_then(|()| fs::rename(&staged, restore_path()))
+            .context("write benchmark restore file")?;
+        let freq_mhz = if let Some((freq, khz)) = target {
             Some(
                 restore
                     .freq
@@ -480,9 +600,6 @@ pub(super) fn run(stable: bool, cpu: Option<u32>) -> Result<Report> {
         } else {
             None
         };
-        let previous = [states[0].value, states[1].value, states[2].value];
-        fs::write(restore_path(), serde_json::to_string(&previous)?)
-            .context("write benchmark restore file")?;
         for ((saved, id), state) in restore.features.iter_mut().zip(FEATURES).zip(states) {
             *saved = Some(state.value);
             ksucalls::set_feature(id as u32, u64::from(id == FeatureId::SuCompat))?;

@@ -46,6 +46,7 @@
     <string name="toolkit_bench">Benchmark</string>
     <string name="toolkit_bench_summary">Measure system call overhead from sucompat</string>
     <string name="toolkit_bench_recovered">Settings left by an interrupted benchmark were restored.</string>
+    <string name="toolkit_bench_wait">Available again when the running benchmark finishes.</string>
     <string name="toolkit_bench_mode">Mode</string>
     <string name="toolkit_fast">Fast</string>
     <string name="toolkit_stable">Stable</string>

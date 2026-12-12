@@ -371,8 +371,15 @@ class PayloadViewModel : ViewModel() {
     }
 
     fun cancelInspection() {
+        val wasRunning = inspectJob?.isActive == true
         inspectJob?.cancel()
         inspectJob = null
+        // Stop the download in flight too, unless a load or extraction shares the client.
+        if (wasRunning && _uiState.value.remoteUrl != null &&
+            loadJob?.isActive != true && extractJob?.isActive != true
+        ) {
+            viewModelScope.launch(Dispatchers.IO) { httpClient.dispatcher.cancelAll() }
+        }
         _uiState.update { it.copy(isInspecting = false, inspectingMessage = "") }
     }
 
@@ -415,6 +422,8 @@ class PayloadViewModel : ViewModel() {
                     } else {
                         // Fast path: direct in-memory targeted scan of boot operations
                         session.extractKernelVersionFast(partitionName) { current, total, msg ->
+                            // Called before every chunk is fetched: a cancelled scan stops here.
+                            if (!isActive) throw CancellationException()
                             _uiState.update { it.copy(inspectingMessage = msg) }
                         } ?: run {
                             if (!isRemote) {
@@ -499,7 +508,7 @@ class PayloadViewModel : ViewModel() {
                         ArbExtractor.extract(existingFile)
                     } else {
                         // Fast path: extract small partition to byte array in memory (1ms)
-                        session.extractArbFast(partitionName) ?: run {
+                        session.extractArbFast(partitionName, isCancelled = { !isActive }) ?: run {
                             if (!isRemote) {
                                 val tempFile = File(context.cacheDir, "temp_${partitionName}_${System.currentTimeMillis()}.img")
                                 try {

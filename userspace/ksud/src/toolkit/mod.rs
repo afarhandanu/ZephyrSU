@@ -7,3 +7,5 @@
 mod bench;
 pub mod cli;
 mod status;
+
+pub use bench::pending_features;
