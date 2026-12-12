@@ -80,6 +80,7 @@ fun ModuleInfoDialogMaterial(
     val customInfoState = rememberModuleCustomInfoEditorState(module, onBannerChanged)
     val pickBanner = rememberModuleBannerPicker(bannerState)
     val copied = stringResource(R.string.module_info_copied)
+    val moduleExport = rememberModuleExport(module)
 
     ExpressiveDialog(
         onDismissRequest = onDismiss,
@@ -248,6 +249,13 @@ fun ModuleInfoDialogMaterial(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
                 ) {
+                    TextButton(
+                        onClick = moduleExport.export,
+                        enabled = !moduleExport.busy,
+                    ) {
+                        Text(stringResource(R.string.export_module_as_zip))
+                    }
+                    Spacer(Modifier.width(8.dp))
                     TextButton(
                         onClick = { copyModuleInfo(context, moduleInfoText(rows), copied) },
                         enabled = rows.any { it.copyable },

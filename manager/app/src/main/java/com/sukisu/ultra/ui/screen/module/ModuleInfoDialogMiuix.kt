@@ -78,6 +78,7 @@ fun ModuleInfoDialogMiuix(
     val customInfoState = rememberModuleCustomInfoEditorState(module, onBannerChanged)
     val pickBanner = rememberModuleBannerPicker(bannerState)
     val copied = stringResource(R.string.module_info_copied)
+    val moduleExport = rememberModuleExport(module)
 
     OverlayDialog(
         show = true,
@@ -238,6 +239,12 @@ fun ModuleInfoDialogMiuix(
                         .padding(horizontal = 24.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
+                    TextButton(
+                        text = stringResource(R.string.export_module_as_zip),
+                        onClick = moduleExport.export,
+                        enabled = !moduleExport.busy,
+                        modifier = Modifier.weight(1f),
+                    )
                     TextButton(
                         text = stringResource(R.string.module_info_copy_all),
                         onClick = { copyModuleInfo(context, moduleInfoText(rows), copied) },

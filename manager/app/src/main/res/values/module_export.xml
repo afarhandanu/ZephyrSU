@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="export_module_as_zip">Export as ZIP</string>
+    <string name="export_module_success">Module %s exported successfully</string>
+    <string name="export_module_failed">Failed to export module: %s</string>
+</resources>
