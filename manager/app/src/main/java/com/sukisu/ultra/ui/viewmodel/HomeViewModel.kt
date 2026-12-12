@@ -315,6 +315,9 @@ class HomeViewModel(
             isPreviewMode = isPreviewMode,
             superuserCount = counts.first,
             moduleCount = counts.second,
+            pendingReboot = modulesJson?.let {
+                runCatching { com.sukisu.ultra.ui.util.PendingRebootHelper.compute(ksuApp, it) }.getOrNull()
+            } ?: emptyList(),
             kpmCount = counts.third,
             isSafeMode = Natives.isSafeMode,
             isLateLoadMode = Natives.isLateLoadMode,

@@ -71,6 +71,8 @@ data class HomeUiState(
     val showHomeCardImageWithoutBackground: Boolean = false,
     /** The provider that really mounted modules this boot; a null provider hides the row. */
     val mount: HomeMount = HomeMount(),
+    /** Module changes that only apply after the next reboot. */
+    val pendingReboot: List<com.sukisu.ultra.ui.util.PendingChange> = emptyList(),
 ) {
     val isSELinuxPermissive: Boolean
         get() = systemInfo.selinuxStatus == "Permissive"
