@@ -3,6 +3,7 @@ package com.sukisu.ultra.ui.viewmodel
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -10,6 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import com.sukisu.ultra.R
 import com.sukisu.ultra.data.pluginstore.OfficialPluginStoreSource
 import com.sukisu.ultra.data.pluginstore.PluginStoreSource
@@ -26,6 +28,8 @@ import com.sukisu.ultra.ui.util.download
  * Lists the packages the online catalogue offers and installs a whole package
  * through the daemon, so the plugin identity always comes from its own manifest.
  */
+private const val DOWNLOAD_CALLBACK_TIMEOUT_MS = 5_000L
+
 class PluginStoreViewModel(
     private val repo: PluginRepository = PluginRepositoryImpl(),
     private val source: PluginStoreSource = OfficialPluginStoreSource(),
@@ -73,7 +77,10 @@ class PluginStoreViewModel(
         _uiState.update { it.copy(installing = it.installing + entry.name, error = null) }
         viewModelScope.launch {
             var failure: String? = null
-            var downloadedUri: Uri? = null
+            // download() can return before its onDownloaded callback has run (the
+            // callback is posted to the main thread after the state flips to
+            // completed), so wait for the callback instead of reading a variable.
+            val downloaded = CompletableDeferred<Uri?>()
             // ADAPT (M6.4): ZephyrSU's download() returns Unit and reports the
             // file through onDownloaded; FinaSU's returns the Uri directly.
             // onFailed carries a DownloadState whose error holds the detail.
@@ -81,13 +88,17 @@ class PluginStoreViewModel(
                 download(
                     url = entry.downloadUrl,
                     fileName = entry.fileName,
-                    onDownloaded = { downloadedUri = it },
-                    onFailed = { failure = it.error },
+                    onDownloaded = { downloaded.complete(it) },
+                    onFailed = {
+                        failure = it.error
+                        downloaded.complete(null)
+                    },
                 )
             }.onFailure { error ->
                 failure = failure ?: error.message
+                downloaded.complete(null)
             }
-            val uri = downloadedUri
+            val uri = withTimeoutOrNull(DOWNLOAD_CALLBACK_TIMEOUT_MS) { downloaded.await() }
             val result = if (uri == null) {
                 Result.failure<Unit>(IllegalStateException(downloadFailureMessage(failure)))
             } else {
