@@ -42,6 +42,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.sukisu.ultra.ui.screen.kerneltools.KernelTool
+import com.sukisu.ultra.ui.screen.kerneltools.KernelToolTitle
 import com.sukisu.ultra.R
 import com.sukisu.ultra.ui.component.material.ExpressiveScaffold
 import com.sukisu.ultra.ui.component.material.SegmentedColumn
@@ -68,7 +70,9 @@ internal fun TcpMaterial(state: TcpUiState, actions: TcpActions, isRootTab: Bool
         topBar = {
             LargeFlexibleTopAppBar(
                 title = {
-                    Text(stringResource(R.string.tcp_title), fontWeight = FontWeight.SemiBold)
+                    KernelToolTitle(KernelTool.Tcp) {
+                        Text(stringResource(R.string.tcp_title), fontWeight = FontWeight.SemiBold)
+                    }
                 },
                 navigationIcon = {
                     if (!isRootTab) TopBarBackButton(onClick = { navigator.pop() })

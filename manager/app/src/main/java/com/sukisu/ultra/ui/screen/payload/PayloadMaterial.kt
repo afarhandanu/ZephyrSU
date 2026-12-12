@@ -81,6 +81,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sukisu.ultra.ui.screen.kerneltools.KernelTool
+import com.sukisu.ultra.ui.screen.kerneltools.KernelToolTitle
 import com.sukisu.ultra.R
 import com.sukisu.ultra.ui.component.ScrollToTopOnChange
 import com.sukisu.ultra.ui.component.material.ExpressiveScaffold
@@ -223,10 +225,12 @@ fun PayloadMaterial(
             } else {
                 LargeFlexibleTopAppBar(
                     title = {
-                        Text(
-                            text = stringResource(R.string.payload_extract_title),
-                            fontWeight = FontWeight.SemiBold
-                        )
+                        KernelToolTitle(KernelTool.Payload) {
+                            Text(
+                                text = stringResource(R.string.payload_extract_title),
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     },
                     navigationIcon = {
                         TopBarBackButton(onClick = { navigator.pop() })

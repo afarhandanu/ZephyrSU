@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.sukisu.ultra.ui.screen.kerneltools.KernelTool
+import com.sukisu.ultra.ui.screen.kerneltools.KernelToolTitle
 import com.sukisu.ultra.R
 import com.sukisu.ultra.ui.LocalUiMode
 import com.sukisu.ultra.ui.UiMode
@@ -75,7 +77,7 @@ private fun KallsymsContent() {
     ExpressiveScaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.kallsyms_title)) },
+                title = { KernelToolTitle(KernelTool.Kallsyms) { Text(stringResource(R.string.kallsyms_title)) } },
                 navigationIcon = { TopBarBackButton(onClick = { navigator.pop() }) },
                 actions = {
                     IconButton(onClick = viewModel::loadKallsyms) {

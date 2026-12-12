@@ -34,6 +34,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.sukisu.ultra.ui.screen.kerneltools.KernelTool
+import com.sukisu.ultra.ui.screen.kerneltools.KernelToolTitle
 import com.sukisu.ultra.R
 import com.sukisu.ultra.ui.LocalUiMode
 import com.sukisu.ultra.ui.UiMode
@@ -113,7 +115,7 @@ private fun BootFlashContent() {
     ExpressiveScaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.flash_boot_img)) },
+                title = { KernelToolTitle(KernelTool.BootFlash) { Text(stringResource(R.string.flash_boot_img)) } },
                 navigationIcon = { TopBarBackButton(onClick = { navigator.pop() }) },
                 colors = expressiveTopAppBarColors(),
             )
