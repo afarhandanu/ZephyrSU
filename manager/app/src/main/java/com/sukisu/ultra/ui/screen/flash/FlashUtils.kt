@@ -119,6 +119,9 @@ sealed class FlashIt : Parcelable {
     data class FlashModules(val uris: List<Uri>) : FlashIt()
 
     @Parcelize
+    data class FlashBootImg(val uri: Uri, val slot: String = "") : FlashIt()
+
+    @Parcelize
     data object FlashRestore : FlashIt()
 
     @Parcelize
@@ -194,6 +197,7 @@ fun flashIt(
         }
 
         is FlashIt.PatchKpmBoot -> patchKpmBoot(flashIt.boot, onStdout, onStderr, undo = flashIt.undo)
+        is FlashIt.FlashBootImg -> flashBootImage(flashIt.uri, flashIt.slot, onStdout, onStderr)
         FlashIt.FlashRestore -> restoreBoot(onStdout, onStderr)
         FlashIt.FlashUninstall -> uninstallPermanently(onStdout, onStderr)
     }
@@ -204,6 +208,7 @@ private fun FlashIt.preliminaryBackupKinds(): Set<BackupKind> = when (this) {
     is FlashIt.FlashBoot -> setOf(BackupKind.BOOT)
     is FlashIt.DownloadBoot -> setOf(BackupKind.BOOT)
     is FlashIt.PatchKpmBoot -> setOf(BackupKind.BOOT)
+    is FlashIt.FlashBootImg -> setOf(BackupKind.BOOT)
     is FlashIt.FlashModules -> setOf(BackupKind.MODULE)
     FlashIt.FlashRestore, FlashIt.FlashUninstall -> emptySet()
 }
@@ -212,6 +217,7 @@ private fun FlashIt.preliminaryBackupKinds(): Set<BackupKind> = when (this) {
 private fun FlashIt.overwrittenPartitions(): Set<String> = when (this) {
     is FlashIt.FlashBoot -> setOfNotNull(partition)
     is FlashIt.DownloadBoot -> setOf(partition)
+    is FlashIt.FlashBootImg -> setOf("boot")
     else -> emptySet()
 }
 
