@@ -384,7 +384,8 @@ class PayloadViewModel : ViewModel() {
     fun cancelExtraction() {
         val job = extractJob
         if (job?.isActive != true) return
-        // The job stays referenced until it has cleaned up, so a new extraction cannot start early.
+        // The row stays marked as extracting until the job has deleted its partial file,
+        // so the same partition cannot be started again before that.
         job.cancel()
         // Stop the download in flight too, unless a load or inspection shares the client.
         if (_uiState.value.remoteUrl != null &&
