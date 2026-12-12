@@ -25,6 +25,7 @@
     <string name="module_preflash_risk_webui">Includes WebUI dashboard</string>
     <string name="module_preflash_risk_unreadable">Package archive is unreadable or empty</string>
     <string name="module_preflash_inspect_failed">Failed to inspect module package. Proceed with caution only if you trust the source.</string>
+    <string name="module_preflash_risk_truncated">Scan stopped after 50,000 entries; the rest was not inspected</string>
     <string name="module_preflash_by_author">by %1$s</string>
     <string name="module_preflash_unknown_author">Unknown</string>
     <string name="settings_module_auto_hot_install">Apply compatible modules instantly</string>

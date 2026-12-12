@@ -58,6 +58,8 @@ object ModulePreflash {
         RegexOption.IGNORE_CASE
     )
 
+    private const val MAX_SCANNED_ENTRIES = 50000
+
     private val CRITICAL_SYSTEM_FILES = setOf(
         "libc.so", "libm.so", "libdl.so", "libart.so", "libart-compiler.so",
         "app_process", "app_process32", "app_process64",
@@ -84,6 +86,7 @@ object ModulePreflash {
         var firstKernelModule: String? = null
         var totalEntries = 0
         var hasReadError = false
+        var truncated = false
 
         try {
             context.contentResolver.openInputStream(uri)?.use { rawIn ->
@@ -91,7 +94,10 @@ object ModulePreflash {
                     while (true) {
                         val entry = zis.nextEntry ?: break
                         totalEntries++
-                        if (totalEntries > 50000) break
+                        if (totalEntries > MAX_SCANNED_ENTRIES) {
+                            truncated = true
+                            break
+                        }
 
                         val rawName = entry.name
                         val name = rawName.replace('\\', '/')
@@ -190,6 +196,18 @@ object ModulePreflash {
                 ModuleRiskItem(
                     level = ModuleRiskLevel.WARNING,
                     titleRes = R.string.module_preflash_risk_unreadable,
+                    detail = fileName
+                )
+            )
+        }
+
+        // First in the list, so the 30-item cap below never drops it.
+        if (truncated) {
+            risks.add(
+                0,
+                ModuleRiskItem(
+                    level = ModuleRiskLevel.WARNING,
+                    titleRes = R.string.module_preflash_risk_truncated,
                     detail = fileName
                 )
             )

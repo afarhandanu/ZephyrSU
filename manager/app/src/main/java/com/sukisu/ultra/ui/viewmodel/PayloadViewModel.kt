@@ -30,6 +30,7 @@ import com.sukisu.ultra.ui.util.LocalDeviceInspector
 import com.sukisu.ultra.ui.util.PayloadExtractor
 import okhttp3.OkHttpClient
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 class PayloadViewModel : ViewModel() {
@@ -140,7 +141,7 @@ class PayloadViewModel : ViewModel() {
 
         loadJob = viewModelScope.launch {
             try {
-                val (displayName, session) = withContext(Dispatchers.IO) {
+                val (displayName, session) = withContext(Dispatchers.IO) { guardMemory {
                     val resolvedName = getFileNameFromUri(appContext, uri) ?: initialName
                     _uiState.update { it.copy(loadingMessage = resolvedName, selectedFileName = resolvedName) }
                     val pfd = appContext.contentResolver.openFileDescriptor(uri, "r")
@@ -152,7 +153,7 @@ class PayloadViewModel : ViewModel() {
                         throw e
                     }
                     resolvedName to opened
-                }
+                } }
                 activeSession = session
 
                 _uiState.update { current ->
@@ -208,9 +209,9 @@ class PayloadViewModel : ViewModel() {
 
         loadJob = viewModelScope.launch {
             try {
-                val session = withContext(Dispatchers.IO) {
+                val session = withContext(Dispatchers.IO) { guardMemory {
                     PayloadExtractor.openUrl(trimmed, httpClient)
-                }
+                } }
                 activeSession = session
 
                 _uiState.update { current ->
@@ -270,7 +271,7 @@ class PayloadViewModel : ViewModel() {
             }
 
             try {
-                withContext(Dispatchers.IO) {
+                withContext(Dispatchers.IO) { guardMemory {
                     session.extractPartition(
                         partitionName = partitionName,
                         outputFile = outFile,
@@ -282,7 +283,7 @@ class PayloadViewModel : ViewModel() {
                         isCancelled = { !isActive }
                     )
                     MediaScannerConnection.scanFile(context, arrayOf(outFile.absolutePath), null, null)
-                }
+                } }
 
                 updatePartitionState(partitionName) {
                     it.copy(isExtracting = false, isExtracted = true, progress = 1f, progressText = "100%")
@@ -338,7 +339,7 @@ class PayloadViewModel : ViewModel() {
                 }
 
                 try {
-                    withContext(Dispatchers.IO) {
+                    withContext(Dispatchers.IO) { guardMemory {
                         session.extractPartition(
                             partitionName = pName,
                             outputFile = outFile,
@@ -350,7 +351,7 @@ class PayloadViewModel : ViewModel() {
                             isCancelled = { !isActive }
                         )
                         MediaScannerConnection.scanFile(context, arrayOf(outFile.absolutePath), null, null)
-                    }
+                    } }
 
                     updatePartitionState(pName) {
                         it.copy(isExtracting = false, isExtracted = true, progress = 1f, progressText = "100%")
@@ -416,7 +417,7 @@ class PayloadViewModel : ViewModel() {
                 val existingFile = File(targetDir, "$partitionName.img")
                 val isRemote = _uiState.value.remoteUrl != null
                 val extractedHere = isExtractedInSession(partitionName)
-                val versionStr = withContext(Dispatchers.IO) {
+                val versionStr = withContext(Dispatchers.IO) { guardMemory {
                     if (extractedHere && existingFile.exists() && existingFile.length() > 0) {
                         BootKernelAnalyzer.extractLinuxVersion(existingFile)
                     } else {
@@ -440,7 +441,7 @@ class PayloadViewModel : ViewModel() {
                             }
                         }
                     }
-                }
+                } }
 
                 _uiState.update {
                     it.copy(
@@ -503,7 +504,7 @@ class PayloadViewModel : ViewModel() {
                 val existingFile = File(targetDir, "$partitionName.img")
                 val isRemote = _uiState.value.remoteUrl != null
                 val extractedHere = isExtractedInSession(partitionName)
-                val arb = withContext(Dispatchers.IO) {
+                val arb = withContext(Dispatchers.IO) { guardMemory {
                     if (extractedHere && existingFile.exists() && existingFile.length() > 0) {
                         ArbExtractor.extract(existingFile)
                     } else {
@@ -522,7 +523,7 @@ class PayloadViewModel : ViewModel() {
                             }
                         }
                     }
-                }
+                } }
 
                 if (arb != null) {
                     _uiState.update {
@@ -631,8 +632,16 @@ class PayloadViewModel : ViewModel() {
     private suspend fun getTargetOutputDir(sourceName: String, context: Context): File =
         withContext(Dispatchers.IO) { resolveTargetOutputDir(sourceName, context) }
 
+    // A hostile payload can ask for more memory than the app has; report that instead of crashing.
+    private inline fun <T> guardMemory(block: () -> T): T = try {
+        block()
+    } catch (e: OutOfMemoryError) {
+        throw IOException(ksuApp.getString(R.string.payload_out_of_memory), e)
+    }
+
     private fun resolveTargetOutputDir(sourceName: String, context: Context): File {
-        val baseFolder = File(_uiState.value.outputDir.ifBlank { defaultOutputDir() })
+        // Always try the public folder first; the page then shows the folder really used.
+        val baseFolder = File(defaultOutputDir())
         val sanitized = sourceName.substringBeforeLast('.').replace(Regex("[^a-zA-Z0-9_.-]"), "_")
         val cleanName = if (sanitized.isBlank() || sanitized == "." || sanitized == "..") "payload" else sanitized
         val dir = File(baseFolder, cleanName)
@@ -661,8 +670,10 @@ class PayloadViewModel : ViewModel() {
             if (!fallbackDir.exists()) {
                 fallbackDir.mkdirs()
             }
+            _uiState.update { it.copy(outputDir = fallbackBase.absolutePath) }
             return fallbackDir
         }
+        _uiState.update { it.copy(outputDir = baseFolder.absolutePath) }
         return dir
     }
 

@@ -23,6 +23,9 @@ object ModuleExportHelper {
     private const val TAG = "ModuleExportHelper"
     private val MODULE_ID_REGEX = Regex("^[a-zA-Z][a-zA-Z0-9._-]+$")
 
+    /** Whether [moduleId] is one the export accepts; checked before the save dialog opens. */
+    fun isValidModuleId(moduleId: String): Boolean = MODULE_ID_REGEX.matches(moduleId)
+
     private const val MAGISK_UPDATE_BINARY = """#!/sbin/sh
 
 #################
