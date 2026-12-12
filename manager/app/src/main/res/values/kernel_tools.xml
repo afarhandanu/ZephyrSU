@@ -15,4 +15,12 @@
     <string name="dmesg_share">Share</string>
     <string name="dmesg_empty">No kernel log lines. The boot log is captured at boot; try live log or reboot.</string>
     <string name="dmesg_copied">Line copied</string>
+    <string name="kallsyms_title" translatable="false">Kallsyms</string>
+    <string name="kallsyms_summary">Browse and search kernel symbols</string>
+    <string name="kallsyms_search">Search kallsyms…</string>
+    <string name="kallsyms_count">%1$d / %2$d symbols</string>
+    <string name="kallsyms_load_failed">Failed to load kernel symbols</string>
+    <string name="kallsyms_reload">Reload</string>
+    <string name="kallsyms_share">Share</string>
+    <string name="kallsyms_copied">Symbol copied</string>
 </resources>

@@ -146,6 +146,7 @@ import com.sukisu.ultra.ui.screen.home.LocalSupportLinksStyle
 import com.sukisu.ultra.ui.screen.home.SupportLinksCustomContent
 import com.sukisu.ultra.ui.screen.install.InstallScreen
 import com.sukisu.ultra.ui.screen.dmesg.DmesgScreen
+import com.sukisu.ultra.ui.screen.kallsyms.KallsymsScreen
 import com.sukisu.ultra.ui.screen.kernelmodules.KernelModulesScreen
 import com.sukisu.ultra.ui.screen.kerneltools.KernelToolsScreen
 import com.sukisu.ultra.ui.screen.kpm.KpmScreen
@@ -579,6 +580,7 @@ class MainActivity : FragmentActivity() {
                                 entry<Route.KernelModules>(swipeDismiss = swipeDismiss)  { KernelModulesScreen() }
                                 entry<Route.KernelTools>(swipeDismiss = swipeDismiss) { KernelToolsScreen() }
                                 entry<Route.Dmesg>(swipeDismiss = swipeDismiss) { DmesgScreen() }
+                                entry<Route.Kallsyms>(swipeDismiss = swipeDismiss) { KallsymsScreen() }
                                 entry<Route.DynamicManagers>(swipeDismiss = swipeDismiss) { DynamicManagersScreen() }
                                 entry<Route.Extensions>(swipeDismiss = swipeDismiss) { ExtensionsScreen() }
                                 entry<Route.CpuSpoof>(swipeDismiss = swipeDismiss) { CpuSpoofScreen() }
