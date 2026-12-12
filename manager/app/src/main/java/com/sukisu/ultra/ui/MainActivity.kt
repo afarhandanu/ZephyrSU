@@ -151,6 +151,7 @@ import com.sukisu.ultra.ui.screen.kconfig.KconfigScreen
 import com.sukisu.ultra.ui.screen.crashlog.CrashLogScreen
 import com.sukisu.ultra.ui.screen.bootflash.BootFlashScreen
 import com.sukisu.ultra.ui.screen.payload.PayloadScreen
+import com.sukisu.ultra.ui.screen.tcp.TcpScreen
 import com.sukisu.ultra.ui.screen.kernelmodules.KernelModulesScreen
 import com.sukisu.ultra.ui.screen.kerneltools.KernelToolsScreen
 import com.sukisu.ultra.ui.screen.kpm.KpmScreen
@@ -589,6 +590,7 @@ class MainActivity : FragmentActivity() {
                                 entry<Route.CrashLog>(swipeDismiss = swipeDismiss) { CrashLogScreen() }
                                 entry<Route.BootFlash>(swipeDismiss = swipeDismiss) { BootFlashScreen() }
                                 entry<Route.Payload>(swipeDismiss = swipeDismiss) { PayloadScreen() }
+                                entry<Route.Tcp>(swipeDismiss = swipeDismiss) { TcpScreen() }
                                 entry<Route.DynamicManagers>(swipeDismiss = swipeDismiss) { DynamicManagersScreen() }
                                 entry<Route.Extensions>(swipeDismiss = swipeDismiss) { ExtensionsScreen() }
                                 entry<Route.CpuSpoof>(swipeDismiss = swipeDismiss) { CpuSpoofScreen() }

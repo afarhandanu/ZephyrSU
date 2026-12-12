@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.outlined.DataObject
+import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Memory
@@ -55,6 +56,7 @@ private val kernelToolEntries = listOf(
     KernelToolEntry(R.string.crash_analyzer_title, R.string.crash_analyzer_summary, Icons.Outlined.BugReport, Route.CrashLog),
     KernelToolEntry(R.string.flash_boot_img, R.string.flash_boot_img_summary, Icons.Outlined.Memory, Route.BootFlash),
     KernelToolEntry(R.string.payload_extract_title, R.string.payload_extract_summary, Icons.Outlined.Unarchive, Route.Payload),
+    KernelToolEntry(R.string.tcp_title, R.string.tcp_tools_summary, Icons.Outlined.Speed, Route.Tcp),
 )
 
 @Composable

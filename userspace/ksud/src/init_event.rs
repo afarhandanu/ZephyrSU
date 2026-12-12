@@ -187,6 +187,10 @@ pub fn on_post_fs_data() -> Result<()> {
         warn!("exec post-fs-data scripts failed: {e}");
     }
 
+    // Reapply saved TCP tuning (no-op until something is saved from the
+    // manager's TCP tuning page; skipped in safe mode; failures only logged).
+    crate::tcp::boot::on_post_fs_data();
+
     // exec lua script on post-fs-data
     #[cfg(all(target_os = "android", target_arch = "aarch64"))]
     if let Err(e) = crate::module::exec_stage_lua("post-fs-data", true, "kernelsu") {
