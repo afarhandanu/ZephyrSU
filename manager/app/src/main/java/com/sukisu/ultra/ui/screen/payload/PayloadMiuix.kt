@@ -204,7 +204,11 @@ fun PayloadMiuix(
                             },
                             actions = {
                                 if (uiState.partitions.isNotEmpty()) {
-                                    MiuixIconButton(onClick = { viewModel.extractAll(context) }) {
+                                    if (uiState.partitions.any { it.isExtracting }) {
+                                        MiuixIconButton(onClick = viewModel::cancelExtraction) {
+                                            MiuixIcon(Icons.Outlined.Close, contentDescription = stringResource(R.string.payload_stop_extracting))
+                                        }
+                                    } else MiuixIconButton(onClick = { viewModel.extractAll(context) }) {
                                         MiuixIcon(Icons.Outlined.FileDownload, contentDescription = stringResource(R.string.payload_extract_all))
                                     }
                                 }
@@ -415,6 +419,10 @@ fun PayloadMiuix(
             onExtract = {
                 viewModel.selectPartition(null)
                 viewModel.extractPartition(partition.item.name, context)
+            },
+            onStop = {
+                viewModel.selectPartition(null)
+                viewModel.cancelExtraction()
             },
             onInspectKernel = {
                 viewModel.selectPartition(null)
@@ -940,6 +948,7 @@ private fun PayloadListContentMiuix(
             PartitionItemCardMiuix(
                 state = partitionState,
                 onExtract = { viewModel.extractPartition(partitionState.item.name, context) },
+                onStop = viewModel::cancelExtraction,
                 onClick = { viewModel.selectPartition(partitionState) },
                 onInspectKernel = { viewModel.inspectBootKernel(partitionState.item.name, context) },
                 onInspectArb = { viewModel.inspectXblConfigArb(partitionState.item.name, context) }
@@ -1114,6 +1123,7 @@ private fun MetadataCardMiuix(
 private fun PartitionItemCardMiuix(
     state: PartitionState,
     onExtract: () -> Unit,
+    onStop: () -> Unit,
     onClick: () -> Unit,
     onInspectKernel: () -> Unit,
     onInspectArb: () -> Unit,
@@ -1218,11 +1228,21 @@ private fun PartitionItemCardMiuix(
 
                 when {
                     state.isExtracting -> {
-                        CircularProgressIndicator(
-                            progress = state.progress,
-                            size = 24.dp,
-                            strokeWidth = 2.dp
-                        )
+                        MiuixIconButton(onClick = onStop) {
+                            Box(contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator(
+                                    progress = state.progress,
+                                    size = 24.dp,
+                                    strokeWidth = 2.dp
+                                )
+                                MiuixIcon(
+                                    imageVector = Icons.Outlined.Close,
+                                    contentDescription = stringResource(R.string.payload_stop_extracting),
+                                    tint = colorScheme.primary,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                            }
+                        }
                     }
                     state.isExtracted -> {
                         MiuixIcon(
@@ -1354,6 +1374,7 @@ private fun PartitionDetailDialogMiuix(
     partition: PartitionState,
     onDismiss: () -> Unit,
     onExtract: () -> Unit,
+    onStop: () -> Unit,
     onInspectKernel: () -> Unit,
     onInspectArb: () -> Unit,
 ) {
@@ -1471,8 +1492,8 @@ private fun PartitionDetailDialogMiuix(
                         onClick = onDismiss
                     )
                     TextButton(
-                        text = stringResource(R.string.payload_extract),
-                        onClick = onExtract
+                        text = stringResource(if (partition.isExtracting) R.string.payload_stop else R.string.payload_extract),
+                        onClick = if (partition.isExtracting) onStop else onExtract
                     )
                 }
             }
