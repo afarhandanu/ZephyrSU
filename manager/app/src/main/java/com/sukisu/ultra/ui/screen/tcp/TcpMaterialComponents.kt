@@ -155,7 +155,7 @@ internal fun TcpTransferRow(item: TcpItem, setting: TransferSetting, enabled: Bo
     val summary = tcpTransferSummary(item, setting)
     val reset: @Composable () -> Unit = {
         if (item.selected != null) {
-            IconButton(onClick = { val _ = actions.reset(item.key) }, enabled = enabled) {
+            IconButton(onClick = { actions.reset(item.key) }, enabled = enabled) {
                 Icon(
                     Icons.Rounded.RestartAlt, stringResource(R.string.tcp_reset_one, title),
                     tint = MaterialTheme.colorScheme.primary,

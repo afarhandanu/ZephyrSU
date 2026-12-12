@@ -30,7 +30,7 @@ internal data class TcpActions(
 ) {
     fun selectAlgorithm(name: String?) {
         if (name == null) {
-            val _ = reset("congestion")
+            reset("congestion")
         } else {
             set("congestion", name)
         }
