@@ -278,7 +278,7 @@ object PayloadExtractor {
                     isXblConfig = isXbl,
                     isIncremental = isInc,
                 )
-            }
+            }.distinctBy { it.name } // names are list keys; a repeated one would crash the list
 
             metadata = PayloadMetadata(
                 version = version,

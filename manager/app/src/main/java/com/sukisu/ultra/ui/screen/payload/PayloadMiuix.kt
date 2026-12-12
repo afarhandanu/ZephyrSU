@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sukisu.ultra.R
 import com.sukisu.ultra.ui.screen.kerneltools.KernelTool
@@ -313,6 +314,15 @@ fun PayloadMiuix(
                         onClearSelectedFile = viewModel::resetPayload
                     )
                 }
+                // SearchBox drops the page content while search is open, so the overlay is
+                // drawn here as well, above the search pager.
+                if (uiState.isInspecting && !searchStatus.shouldCollapsed()) {
+                    PayloadInspectingOverlayMiuix(
+                        message = uiState.inspectingMessage,
+                        onCancel = viewModel::cancelInspection,
+                        modifier = Modifier.zIndex(6f),
+                    )
+                }
             }
         },
         contentWindowInsets = WindowInsets.systemBars.add(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal),
@@ -380,36 +390,10 @@ fun PayloadMiuix(
                 }
 
                 if (uiState.isInspecting) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color.Black.copy(alpha = 0.35f))
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClick = {}
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Card(modifier = Modifier.padding(32.dp)) {
-                            Column(
-                                modifier = Modifier.padding(24.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                InfiniteProgressIndicator()
-                                Spacer(Modifier.height(12.dp))
-                                MiuixText(
-                                    text = uiState.inspectingMessage.ifBlank { stringResource(R.string.payload_extracting) },
-                                    fontSize = 14.sp
-                                )
-                                Spacer(Modifier.height(16.dp))
-                                TextButton(
-                                    text = stringResource(android.R.string.cancel),
-                                    onClick = viewModel::cancelInspection
-                                )
-                            }
-                        }
-                    }
+                    PayloadInspectingOverlayMiuix(
+                        message = uiState.inspectingMessage,
+                        onCancel = viewModel::cancelInspection,
+                    )
                 }
             }
         }
@@ -874,6 +858,44 @@ fun PayloadMiuix(
 }
 
 @Composable
+private fun PayloadInspectingOverlayMiuix(
+    message: String,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.35f))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = {}
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Card(modifier = Modifier.padding(32.dp)) {
+            Column(
+                modifier = Modifier.padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                InfiniteProgressIndicator()
+                Spacer(Modifier.height(12.dp))
+                MiuixText(
+                    text = message.ifBlank { stringResource(R.string.payload_extracting) },
+                    fontSize = 14.sp
+                )
+                Spacer(Modifier.height(16.dp))
+                TextButton(
+                    text = stringResource(android.R.string.cancel),
+                    onClick = onCancel
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun PayloadListContentMiuix(
     uiState: PayloadUiState,
     partitions: List<PartitionState>,
@@ -1214,7 +1236,7 @@ private fun PartitionItemCardMiuix(
                         MiuixIcon(
                             imageVector = Icons.Filled.Error,
                             contentDescription = state.error,
-                            tint = Color.Red,
+                            tint = colorScheme.error,
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -1261,7 +1283,7 @@ private fun PartitionItemCardMiuix(
                 MiuixText(
                     text = err,
                     fontSize = 11.sp,
-                    color = Color.Red
+                    color = colorScheme.error
                 )
             }
         }

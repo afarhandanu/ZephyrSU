@@ -2,6 +2,7 @@ package com.sukisu.ultra.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -60,6 +61,7 @@ class CrashLogViewModel : ViewModel() {
                 val selected = sources.find { it.id == preferredSourceId } ?: sources.first()
                 loadSourceContent(selected, sources)
             }.onFailure { err ->
+                if (err is CancellationException) throw err
                 _uiState.update {
                     it.copy(
                         isLoading = false,
@@ -77,6 +79,7 @@ class CrashLogViewModel : ViewModel() {
             runCatching {
                 loadSourceContent(source, _uiState.value.availableSources)
             }.onFailure { err ->
+                if (err is CancellationException) throw err
                 _uiState.update {
                     it.copy(
                         isLoading = false,

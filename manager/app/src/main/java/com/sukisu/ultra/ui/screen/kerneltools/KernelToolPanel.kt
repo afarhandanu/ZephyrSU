@@ -50,3 +50,8 @@ internal fun kernelToolSupportingColor(): Color =
 @Composable
 internal fun kernelToolCardColor(fallback: Color): Color =
     LocalFolkWallpaperTokens.current?.group?.fill ?: fallback
+
+/** Secondary text colour inside a card filled with [kernelToolCardColor]. */
+@Composable
+internal fun kernelToolCardSupportingColor(): Color =
+    LocalFolkWallpaperTokens.current?.group?.supportingColor ?: MaterialTheme.colorScheme.onSurfaceVariant
