@@ -1,6 +1,7 @@
 package com.sukisu.ultra.ui.component.bottombar
 
 import top.yukonga.miuix.kmp.theme.LocalContentColor as MiuixLocalContentColor
+import top.yukonga.miuix.kmp.basic.NavigationBarDefaults as MiuixNavigationBarDefaults
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.ProgressiveBlur
 import top.yukonga.miuix.kmp.shader.isRuntimeShaderSupported
@@ -25,9 +26,12 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -213,6 +217,14 @@ fun BottomBarMaterial(
 // The selection pill follows BottomBarControl: opaque secondary container normally,
 // transparent in wallpaper mode (the selected item already switches to the filled icon,
 // so a second background block would only re-introduce a floating layer over the photo).
+//
+// Height matches the Miuix bar: the M3 NavigationBar is 80 dp tall plus the navigation-bar
+// inset, while Miuix's item is 64 dp plus the same inset, so the Material dock sat 16 dp
+// higher. The bar itself is therefore fixed to the Miuix item height (read from Miuix's own
+// defaults, so the two stay in step) and the inset is added below it as a spacer, exactly
+// how the Miuix bar lays out. The container colour moves to the column so it still covers
+// the inset area; in wallpaper mode both stay transparent and the chrome zone shade/border
+// cover the whole column. Items keep a 56-64 dp tall touch target.
 @Composable
 private fun DockedBottomBarMaterial(
     items: List<MaterialNavItem>,
@@ -221,43 +233,65 @@ private fun DockedBottomBarMaterial(
 ) {
     val mainPagerState = LocalMainPagerState.current
     val style = BottomBarControl.style(BottomBarLayout.Docked)
+    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
+        WindowInsets.captionBar.asPaddingValues().calculateBottomPadding()
     WallpaperChromeZone(edge = ChromeEdge.Bottom) {
-        NavigationBar(
-            modifier = modifier.fillMaxWidth(),
-            containerColor = style.containerColor,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            tonalElevation = 0.dp,
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .background(style.containerColor),
         ) {
-            items.forEachIndexed { index, item ->
-                val selected = mainPagerState.selectedPage == index
-                // Badges key off the destination, not the visible index: hiding a tab
-                // shifts every index after it.
-                val destination = mainPagerState.destinations.getOrNull(index)
-                NavigationBarItem(
-                    selected = selected,
-                    onClick = {
-                        if (!selected) {
-                            MediaFeedback.navigation()
-                            mainPagerState.animateToPage(index)
-                        }
-                    },
-                    icon = {
-                        NavigationIconWithBadge(
-                            icon = item.unselectedIcon,
-                            filledIcon = item.selectedIcon,
-                            iconPath = item.iconPath,
-                            contentDescription = customText(item.label),
-                            badge = destination?.let { badgeFor(it.ordinal, navigationBadge) },
-                            selected = selected,
-                        )
-                    },
-                    label = { Text(text = customText(item.label)) },
-                    colors = NavigationBarItemDefaults.colors(
-                        indicatorColor = style.indicatorColor
-                            ?: MaterialTheme.colorScheme.secondaryContainer,
-                    ),
-                )
+            NavigationBar(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(MiuixNavigationBarDefaults.ItemHeight),
+                containerColor = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                tonalElevation = 0.dp,
+                // The bottom inset is the spacer below; keep only the side insets here so
+                // a side cutout still clears the end items.
+                windowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Horizontal),
+            ) {
+                items.forEachIndexed { index, item ->
+                    val selected = mainPagerState.selectedPage == index
+                    // Badges key off the destination, not the visible index: hiding a tab
+                    // shifts every index after it.
+                    val destination = mainPagerState.destinations.getOrNull(index)
+                    NavigationBarItem(
+                        selected = selected,
+                        onClick = {
+                            if (!selected) {
+                                MediaFeedback.navigation()
+                                mainPagerState.animateToPage(index)
+                            }
+                        },
+                        icon = {
+                            NavigationIconWithBadge(
+                                icon = item.unselectedIcon,
+                                filledIcon = item.selectedIcon,
+                                iconPath = item.iconPath,
+                                contentDescription = customText(item.label),
+                                badge = destination?.let { badgeFor(it.ordinal, navigationBadge) },
+                                selected = selected,
+                            )
+                        },
+                        label = { Text(text = customText(item.label)) },
+                        colors = NavigationBarItemDefaults.colors(
+                            indicatorColor = style.indicatorColor
+                                ?: MaterialTheme.colorScheme.secondaryContainer,
+                        ),
+                    )
+                }
             }
+            // Navigation-bar (and caption-bar) inset below the 64 dp bar, mirroring the
+            // Miuix bar's spacer; taps here are consumed so they cannot reach page content
+            // scrolling underneath.
+            Spacer(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(bottomInset)
+                    .pointerInput(Unit) { detectTapGestures { } },
+            )
         }
     }
 }
