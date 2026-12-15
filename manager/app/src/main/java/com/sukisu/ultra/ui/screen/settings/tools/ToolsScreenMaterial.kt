@@ -34,6 +34,7 @@ import com.sukisu.ultra.ui.util.CustomTextKey
 import androidx.compose.ui.unit.dp
 import com.sukisu.ultra.R
 import com.sukisu.ultra.ui.component.KsuIsValid
+import com.sukisu.ultra.ui.component.dialog.rememberConfirmDialog
 import com.sukisu.ultra.ui.component.material.ExpressiveScaffold
 import com.sukisu.ultra.ui.component.material.IconTile
 import com.sukisu.ultra.ui.component.material.SegmentedColumn
@@ -258,6 +259,9 @@ private fun PluginSectionMaterial(
 private fun KmodRegistrySectionMaterial(
     onOpen: () -> Unit,
 ) {
+    val helpDialog = rememberConfirmDialog()
+    val helpTitle = stringResource(R.string.kernel_modules)
+    val helpText = stringResource(R.string.kernel_modules_entry_long_press)
     SegmentedColumn(
         modifier = Modifier.padding(top = 12.dp),
         content = listOf({
@@ -271,6 +275,9 @@ private fun KmodRegistrySectionMaterial(
                     )
                 },
                 onClick = onOpen,
+                onLongClick = {
+                    helpDialog.showConfirm(title = helpTitle, content = helpText)
+                },
             )
         })
     )
