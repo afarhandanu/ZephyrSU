@@ -102,6 +102,7 @@
 #endif
 
 #include "policy/allowlist.c"
+#include "policy/uid_policy.c"
 #include "policy/app_profile.c"
 #include "policy/feature.c"
 #include "manager/apk_sign.c"

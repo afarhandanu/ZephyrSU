@@ -30,14 +30,12 @@ static inline uid_t ksu_get_manager_appid(void)
     return ksu_manager_appid;
 }
 
-static inline void ksu_set_manager_appid(uid_t appid)
-{
-    ksu_manager_appid = appid;
-}
+// Defined in throne_tracker.c: also bumps the UID policy generation (UAPI 7).
+void ksu_set_manager_appid(uid_t appid);
 
 static inline void ksu_invalidate_manager_uid(void)
 {
-    ksu_manager_appid = KSU_INVALID_APPID;
+    ksu_set_manager_appid(KSU_INVALID_APPID);
 }
 
 #endif // __KSU_H_MANAGER_IDENTITY
