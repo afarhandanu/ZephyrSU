@@ -55,8 +55,8 @@ ccflags-y += -DKSU_NO_PREINIT
 endif
 # ===== end preinit runner =====
 
-REPO_OWNER  := SukiSU-Ultra
-REPO_NAME   := SukiSU-Ultra
+REPO_OWNER  := afarhandanu
+REPO_NAME   := ZephyrSU
 REPO_BRANCH := main
 
 VERSION_BASE    := 40000
@@ -182,7 +182,7 @@ ifneq ($(findstring compare,$(ksu_netlink_cfg)),)
 ccflags-y += -DKSU_NETLINK_CFG_HAS_COMPARE=1
 endif
 
-KSU_PACKAGE_NAME ?= com.sukisu.ultra
+KSU_PACKAGE_NAME ?= com.kucingbalap1644.zephyrsu
 
 ccflags-y += -DKSU_PACKAGE_NAME=\"$(KSU_PACKAGE_NAME)\"
 
