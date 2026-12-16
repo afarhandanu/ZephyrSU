@@ -3,7 +3,7 @@
 ZephyrSU can be integrated into both GKI and non-GKI kernels. The prerequisite is an open-source, bootable kernel.
 
 > [!TIP]
-> **Just want to use it on a GKI device?** You do not need to build a kernel. Install it as a Loadable Kernel Module with the Manager: see [LKM installation](https://sukisu.org/guide/installation#method-1-lkm-via-the-manager-recommended).
+> **Just want to use it on a GKI device?** You do not need to build a kernel. Install it as a Loadable Kernel Module with the Manager: see [installation.md](installation.md).
 
 Some OEM customizations can result in a large share of the kernel code being out-of-tree, not coming from upstream Linux or the ACK. Because of this, non-GKI kernels are heavily fragmented and there is no general way to build them, so boot images for non-GKI kernels cannot be provided.
 
@@ -30,7 +30,7 @@ Some OEM customizations can result in a large share of the kernel code being out
 Run this in the root of your kernel source tree:
 
 ```sh
-curl -LSs "https://raw.githubusercontent.com/SukiSU-Ultra/SukiSU-Ultra/main/kernel/setup.sh" | bash -s main
+curl -LSs "https://raw.githubusercontent.com/afarhandanu/ZephyrSU/main/kernel/setup.sh" | bash -s main
 ```
 
 The script clones the repository, links it into `drivers/kernelsu` and adds the entries to `drivers/Makefile` and `drivers/Kconfig`. Use `--cleanup` to undo it.
@@ -55,9 +55,8 @@ For where manual hooks are placed, the upstream KernelSU guide is a useful refer
 Then add the branch to your source tree:
 
 ```sh
-curl -LSs "https://raw.githubusercontent.com/SukiSU-Ultra/SukiSU-Ultra/main/kernel/setup.sh" | bash -s builtin
+curl -LSs "https://raw.githubusercontent.com/afarhandanu/ZephyrSU/main/kernel/setup.sh" | bash -s builtin
 ```
 
 This branch also carries the SUSFS options (`CONFIG_KSU_SUSFS` and its sub-options) and `CONFIG_KPM`, which needs a 64-bit kernel.
 
-The same guide is available on the website: [sukisu.org - Integration](https://sukisu.org/guide/how-to-integrate).
