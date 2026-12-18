@@ -330,6 +330,11 @@ fun ColorPaletteScreenMaterial(
     ) { uri: Uri? ->
         uri?.let { actions.onExportImages(context, it) }
     }
+    val exportBackgroundLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("image/png")
+    ) { uri: Uri? ->
+        uri?.let { actions.onExportCustomBackground(context, it) }
+    }
     val importThemeLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
@@ -733,6 +738,23 @@ fun ColorPaletteScreenMaterial(
                                     headlineContent = { Text(stringResource(id = R.string.settings_crop_background)) },
                                     supportingContent = { Text(stringResource(id = R.string.settings_crop_background_summary)) },
                                     leadingContent = { IconTile(Icons.Rounded.Crop, stringResource(id = R.string.settings_crop_background)) },
+                                )
+                            }
+                        }
+                        if (hasCustomBg) {
+                            item(visible = true) {
+                                SegmentedListItem(
+                                    onClick = {
+                                        val fileName = ImageStorage.exportImagesFileName(
+                                            hasBackground = true,
+                                            hasCardBackground = false,
+                                            stickerCount = 0,
+                                        )
+                                        exportBackgroundLauncher.launch(fileName)
+                                    },
+                                    headlineContent = { Text(stringResource(id = R.string.settings_export_background)) },
+                                    supportingContent = { Text(stringResource(id = R.string.settings_export_background_summary)) },
+                                    leadingContent = { IconTile(Icons.Rounded.FileDownload, stringResource(id = R.string.settings_export_background)) },
                                 )
                             }
                         }
@@ -1261,89 +1283,82 @@ fun ColorPaletteScreenMaterial(
                         }
                     }
                     item {
-                        SegmentedColumn(
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                            title = stringResource(R.string.settings_support_links),
-                        ) {
-                            item {
-                                val supportedSupportLinks = SupportLinksStyle.supported
-                                val supportLinksItems = supportedSupportLinks.map { style ->
-                                    stringResource(
-                                        when (style) {
-                                            SupportLinksStyle.ZEPHYRSU -> R.string.settings_support_links_zephyrsu
-                                            SupportLinksStyle.CUSTOM -> R.string.settings_support_links_custom
-                                            SupportLinksStyle.HIDDEN -> R.string.settings_support_links_hidden
-                                            else -> R.string.settings_support_links_legacy
-                                        }
-                                    )
+                        val supportedSupportLinks = SupportLinksStyle.supported
+                        val supportLinksItems = supportedSupportLinks.map { style ->
+                            stringResource(
+                                when (style) {
+                                    SupportLinksStyle.ZEPHYRSU -> R.string.settings_support_links_zephyrsu
+                                    SupportLinksStyle.CUSTOM -> R.string.settings_support_links_custom
+                                    SupportLinksStyle.HIDDEN -> R.string.settings_support_links_hidden
+                                    else -> R.string.settings_support_links_legacy
                                 }
-                                val selectedSupportLinks =
-                                    supportedSupportLinks.indexOf(state.supportLinksStyle).coerceAtLeast(0)
-                                SegmentedDropdownItem(
-                                    icon = Icons.Filled.Info,
-                                    title = stringResource(id = R.string.settings_support_links),
-                                    summary = stringResource(id = R.string.settings_support_links_summary),
-                                    items = supportLinksItems,
-                                    selectedIndex = selectedSupportLinks,
-                                    onItemSelected = { index ->
-                                        actions.onSetSupportLinksStyle(
-                                            supportedSupportLinks.getOrElse(index) { SupportLinksStyle.DEFAULT }
-                                        )
+                            )
+                        }
+                        val selectedSupportLinks =
+                            supportedSupportLinks.indexOf(state.supportLinksStyle).coerceAtLeast(0)
+                        SegmentedDropdownItem(
+                            icon = Icons.Filled.Info,
+                            title = stringResource(id = R.string.settings_support_links),
+                            summary = stringResource(id = R.string.settings_support_links_summary),
+                            items = supportLinksItems,
+                            selectedIndex = selectedSupportLinks,
+                            onItemSelected = { index ->
+                                actions.onSetSupportLinksStyle(
+                                    supportedSupportLinks.getOrElse(index) { SupportLinksStyle.DEFAULT }
+                                )
+                            }
+                        )
+                    }
+                    item(visible = state.supportLinksStyle == SupportLinksStyle.CUSTOM) {
+                        SegmentedListItem(
+                            onClick = {
+                                supportLinkFieldDraft = state.supportLinksCustomTitle
+                                editingSupportLinkField = SupportLinksCustomField.TITLE
+                            },
+                            headlineContent = { Text(stringResource(R.string.settings_support_links_custom_title)) },
+                            supportingContent = {
+                                Text(
+                                    state.supportLinksCustomTitle.ifBlank {
+                                        stringResource(R.string.settings_support_links_custom_title_summary)
                                     }
                                 )
-                            }
-                            item(visible = state.supportLinksStyle == SupportLinksStyle.CUSTOM) {
-                                SegmentedListItem(
-                                    onClick = {
-                                        supportLinkFieldDraft = state.supportLinksCustomTitle
-                                        editingSupportLinkField = SupportLinksCustomField.TITLE
-                                    },
-                                    headlineContent = { Text(stringResource(R.string.settings_support_links_custom_title)) },
-                                    supportingContent = {
-                                        Text(
-                                            state.supportLinksCustomTitle.ifBlank {
-                                                stringResource(R.string.settings_support_links_custom_title_summary)
-                                            }
-                                        )
-                                    },
-                                    leadingContent = { Icon(Icons.Rounded.TextFields, null) },
+                            },
+                            leadingContent = { Icon(Icons.Rounded.TextFields, null) },
+                        )
+                    }
+                    item(visible = state.supportLinksStyle == SupportLinksStyle.CUSTOM) {
+                        SegmentedListItem(
+                            onClick = {
+                                supportLinkFieldDraft = state.supportLinksCustomSubtitle
+                                editingSupportLinkField = SupportLinksCustomField.SUBTITLE
+                            },
+                            headlineContent = { Text(stringResource(R.string.settings_support_links_custom_subtitle)) },
+                            supportingContent = {
+                                Text(
+                                    state.supportLinksCustomSubtitle.ifBlank {
+                                        stringResource(R.string.settings_support_links_custom_subtitle_summary)
+                                    }
                                 )
-                            }
-                            item(visible = state.supportLinksStyle == SupportLinksStyle.CUSTOM) {
-                                SegmentedListItem(
-                                    onClick = {
-                                        supportLinkFieldDraft = state.supportLinksCustomSubtitle
-                                        editingSupportLinkField = SupportLinksCustomField.SUBTITLE
-                                    },
-                                    headlineContent = { Text(stringResource(R.string.settings_support_links_custom_subtitle)) },
-                                    supportingContent = {
-                                        Text(
-                                            state.supportLinksCustomSubtitle.ifBlank {
-                                                stringResource(R.string.settings_support_links_custom_subtitle_summary)
-                                            }
-                                        )
-                                    },
-                                    leadingContent = { Icon(Icons.AutoMirrored.Rounded.Notes, null) },
+                            },
+                            leadingContent = { Icon(Icons.AutoMirrored.Rounded.Notes, null) },
+                        )
+                    }
+                    item(visible = state.supportLinksStyle == SupportLinksStyle.CUSTOM) {
+                        SegmentedListItem(
+                            onClick = {
+                                supportLinkFieldDraft = state.supportLinksCustomUrl
+                                editingSupportLinkField = SupportLinksCustomField.URL
+                            },
+                            headlineContent = { Text(stringResource(R.string.settings_support_links_custom_url)) },
+                            supportingContent = {
+                                Text(
+                                    state.supportLinksCustomUrl.ifBlank {
+                                        stringResource(R.string.settings_support_links_custom_url_summary)
+                                    }
                                 )
-                            }
-                            item(visible = state.supportLinksStyle == SupportLinksStyle.CUSTOM) {
-                                SegmentedListItem(
-                                    onClick = {
-                                        supportLinkFieldDraft = state.supportLinksCustomUrl
-                                        editingSupportLinkField = SupportLinksCustomField.URL
-                                    },
-                                    headlineContent = { Text(stringResource(R.string.settings_support_links_custom_url)) },
-                                    supportingContent = {
-                                        Text(
-                                            state.supportLinksCustomUrl.ifBlank {
-                                                stringResource(R.string.settings_support_links_custom_url_summary)
-                                            }
-                                        )
-                                    },
-                                    leadingContent = { Icon(Icons.Rounded.Link, null) },
-                                )
-                            }
-                        }
+                            },
+                            leadingContent = { Icon(Icons.Rounded.Link, null) },
+                        )
                     }
                     val canUseStickers = state.homeLayout == HomeLayout.CLASSIC || (
                         state.homeCardImageStyle == HomeCardImageStyle.BANNER &&

@@ -791,7 +791,31 @@ homePillScale = HomeStatusStyle.coercePillScale(repo.homePillScale),
         }
     }
 
-    fun exportCustomBackground(context: Context, uri: Uri) = exportImages(context, uri)
+    fun exportCustomBackground(context: Context, uri: Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val state = _uiState.value
+            val backgroundFile = if (!state.useSystemWallpaper && state.customBackgroundUri.isNotEmpty()) {
+                File(state.customBackgroundUri).takeIf { it.isFile }
+            } else null
+            if (backgroundFile == null) {
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(ksuApp, R.string.theme_export_failed, Toast.LENGTH_SHORT).show()
+                }
+                return@launch
+            }
+            ImageStorage.exportImages(context, uri, backgroundFile, null)
+                .onSuccess {
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(ksuApp, R.string.theme_export_success, Toast.LENGTH_SHORT).show()
+                    }
+                }
+                .onFailure {
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(ksuApp, R.string.theme_export_failed, Toast.LENGTH_SHORT).show()
+                    }
+                }
+        }
+    }
 
     /** Applies a validated static overlay. Parsing happens in the editor/package boundary. */
     fun applyCustomAppearance(data: AppearanceOverlayData) {

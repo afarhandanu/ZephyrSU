@@ -27,6 +27,7 @@ import com.sukisu.ultra.ui.navigation3.LocalNavigator
 import com.sukisu.ultra.ui.navigation3.Route
 import com.sukisu.ultra.ui.theme.backgroundAwareCardColors
 import com.sukisu.ultra.ui.viewmodel.BackupViewModel
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -138,6 +139,11 @@ fun BackupSettingsContentMiuix(modifier: Modifier = Modifier) {
             onCheckedChange = viewModel::setAllowlistEnabled,
         )
         if (state.partitionsLoaded) {
+            if (state.availablePartitions.isEmpty()) {
+                BasicComponent(
+                    title = stringResource(R.string.backup_no_partitions),
+                )
+            }
             state.availablePartitions.forEach { partition ->
                 val (title, summary) = backupPartitionLabels(partition)
                 SwitchPreference(
@@ -149,6 +155,7 @@ fun BackupSettingsContentMiuix(modifier: Modifier = Modifier) {
             }
         }
         ArrowPreference(
+            enabled = state.canBackup && !state.busy,
             title = stringResource(if (state.busy) R.string.backup_running else R.string.backup_now),
             startAction = {
                 MiuixIcon(

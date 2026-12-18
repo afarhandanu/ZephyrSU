@@ -169,7 +169,7 @@ private fun GroupsPanel(
 
     if (showDialog.value) {
         MultiSelectDialog(
-            title = "Groups",
+            title = stringResource(R.string.profile_groups),
             subtitle = "${selected.size} / 32",
             items = groups,
             selectedItems = selected.toSet(),
@@ -332,7 +332,7 @@ private fun CapsPanel(
 
     if (showDialog.value) {
         MultiSelectDialog(
-            title = "Capabilities",
+            title = stringResource(R.string.profile_capabilities),
             subtitle = "${selectedCaps.size} / ${Capabilities.entries.size}",
             items = capabilities,
             selectedItems = selectedCaps.toSet(),
