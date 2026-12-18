@@ -1048,7 +1048,7 @@ private fun MetadataCardMaterial(
                 )
                 metadata.securityPatchLevel?.let { spl ->
                     Text(
-                        text = "SPL: $spl",
+                        text = stringResource(R.string.payload_spl, spl),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold
@@ -1157,7 +1157,7 @@ private fun PartitionItemCardMaterial(
                                     )
                                     Spacer(Modifier.width(4.dp))
                                     Text(
-                                        text = "Kernel",
+                                        text = stringResource(R.string.payload_kernel_badge),
                                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold
@@ -1184,7 +1184,7 @@ private fun PartitionItemCardMaterial(
                                     )
                                     Spacer(Modifier.width(4.dp))
                                     Text(
-                                        text = "ARB",
+                                        text = stringResource(R.string.payload_arb_badge),
                                         color = MaterialTheme.colorScheme.onTertiaryContainer,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold

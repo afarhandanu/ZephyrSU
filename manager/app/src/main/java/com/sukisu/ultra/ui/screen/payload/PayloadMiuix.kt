@@ -1063,7 +1063,7 @@ private fun MetadataCardMiuix(
                 )
                 metadata.securityPatchLevel?.let { spl ->
                     MiuixText(
-                        text = "SPL: $spl",
+                        text = stringResource(R.string.payload_spl, spl),
                         fontSize = 13.sp,
                         color = colorScheme.primary,
                         fontWeight = FontWeight.SemiBold
@@ -1167,7 +1167,7 @@ private fun PartitionItemCardMiuix(
                                     )
                                     Spacer(Modifier.width(4.dp))
                                     MiuixText(
-                                        text = "Kernel",
+                                        text = stringResource(R.string.payload_kernel_badge),
                                         color = colorScheme.onPrimaryContainer,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold
@@ -1194,7 +1194,7 @@ private fun PartitionItemCardMiuix(
                                     )
                                     Spacer(Modifier.width(4.dp))
                                     MiuixText(
-                                        text = "ARB",
+                                        text = stringResource(R.string.payload_arb_badge),
                                         color = colorScheme.onTertiaryContainer,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold

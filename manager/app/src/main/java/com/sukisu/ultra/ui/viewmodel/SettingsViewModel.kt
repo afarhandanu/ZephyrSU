@@ -3033,11 +3033,20 @@ homePillScale = repo.homePillScale,
         _uiState.update { it.copy(showAiHomeCard = enabled) }
     }
 
+    /** Drop the drift-card entry for a feature the manager just toggled itself. */
+    private fun clearExternalFeatureChange(name: String) {
+        _uiState.update { state ->
+            state.copy(externalFeatureChanges = state.externalFeatureChanges.filterNot { it.name == name })
+        }
+    }
+
     fun setSuCompatMode(mode: Int) {
         viewModelScope.launch(Dispatchers.IO) {
             when (mode) {
                 0 -> if (repo.setSuEnabled(true)) {
                     repo.execKsudFeatureSave()
+                    repo.execKsudFeatureRebase("su_compat")
+                    clearExternalFeatureChange("su_compat")
                     repo.setSuCompatModePref(0)
                     _uiState.update { it.copy(suCompatMode = 0, isSuEnabled = true) }
                 }
@@ -3045,6 +3054,10 @@ homePillScale = repo.homePillScale,
                 1 -> if (repo.setSuEnabled(true)) {
                     repo.execKsudFeatureSave()
                     if (repo.setSuEnabled(false)) {
+                        // Rebase to the runtime value (disabled) without saving again:
+                        // the persisted value stays enabled for the next boot.
+                        repo.execKsudFeatureRebase("su_compat")
+                        clearExternalFeatureChange("su_compat")
                         // "Disable until reboot" implies it should be enabled on next boot.
                         // We set the preference to 0 (Enabled) to match the persistent state.
                         repo.setSuCompatModePref(0)
@@ -3054,6 +3067,8 @@ homePillScale = repo.homePillScale,
 
                 2 -> if (repo.setSuEnabled(false)) {
                     repo.execKsudFeatureSave()
+                    repo.execKsudFeatureRebase("su_compat")
+                    clearExternalFeatureChange("su_compat")
                     repo.setSuCompatModePref(2)
                     _uiState.update { it.copy(suCompatMode = 2, isSuEnabled = false) }
                 }
@@ -3065,6 +3080,8 @@ homePillScale = repo.homePillScale,
         viewModelScope.launch(Dispatchers.IO) {
             if (repo.setKernelUmountEnabled(enabled)) {
                 repo.execKsudFeatureSave()
+                repo.execKsudFeatureRebase("kernel_umount")
+                clearExternalFeatureChange("kernel_umount")
                 _uiState.update { it.copy(isKernelUmountEnabled = enabled) }
             }
         }
@@ -3075,6 +3092,10 @@ homePillScale = repo.homePillScale,
             val status = repo.setSelinuxHideEnabled(enabled)
             if (status == 0 || status == -OsConstants.EAGAIN) {
                 repo.execKsudFeatureSave()
+                if (status == 0) {
+                    repo.execKsudFeatureRebase("selinux_hide")
+                    clearExternalFeatureChange("selinux_hide")
+                }
                 _uiState.update { it.copy(isSelinuxHideEnabled = enabled) }
             }
             when (status) {
@@ -3099,6 +3120,10 @@ homePillScale = repo.homePillScale,
         viewModelScope.launch(Dispatchers.IO) {
             val status = repo.setMountHideEnabled(enabled)
             repo.execKsudFeatureSave()
+            if (status == 0) {
+                repo.execKsudFeatureRebase("mount_hide")
+                clearExternalFeatureChange("mount_hide")
+            }
             _uiState.update { it.copy(isMountHideEnabled = enabled) }
             when (status) {
                 0 -> {}
@@ -3336,6 +3361,8 @@ homePillScale = repo.homePillScale,
         viewModelScope.launch(Dispatchers.IO) {
             if (repo.setAvcSpoofEnabled(enabled)) {
                 repo.execKsudFeatureSave()
+                repo.execKsudFeatureRebase("avc_spoof")
+                clearExternalFeatureChange("avc_spoof")
                 _uiState.update { it.copy(isAvcSpoofEnabled = repo.isAvcSpoofEnabled()) }
             } else {
                 withContext(Dispatchers.Main) {

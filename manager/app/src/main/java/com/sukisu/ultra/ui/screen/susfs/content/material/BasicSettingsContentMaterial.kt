@@ -31,6 +31,7 @@ fun BasicSettingsContentMaterial(
     executeInPostFsData: Boolean,
     onExecuteInPostFsDataChange: (Boolean) -> Unit,
     isLoading: Boolean,
+    onLoadingChange: (Boolean) -> Unit,
     onShowSlotInfo: () -> Unit,
     cmdlineOrBootconfigPath: String = "",
     onCmdlineOrBootconfigApply: (String) -> Unit = {},
@@ -214,7 +215,7 @@ fun BasicSettingsContentMaterial(
     // 备份还原
     BackupRestoreComponentMaterial(
         isLoading = isLoading,
-        onLoadingChange = { },
+        onLoadingChange = onLoadingChange,
         onConfigReload = onConfigReload
     )
 

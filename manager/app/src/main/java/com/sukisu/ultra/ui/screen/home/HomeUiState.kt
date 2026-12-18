@@ -2,6 +2,7 @@ package com.sukisu.ultra.ui.screen.home
 
 import androidx.compose.runtime.Immutable
 import com.sukisu.ultra.KernelVersion
+import com.sukisu.ultra.Natives
 import com.sukisu.ultra.data.model.FolkMountProvider
 import com.sukisu.ultra.data.model.FolkMountStatus
 import com.sukisu.ultra.ui.util.HomeCardSticker
@@ -114,7 +115,13 @@ data class HomeUiState(
         }
 
     val isVersionMismatch: Boolean
-        get() = isManager && (kernelUAPIVersion != managerUAPIVersion || ksuVersion?.toUInt()?.toLong() != currentManagerVersionCode)
+        get() = isManager && (
+            // A kernel UAPI in the supported range (e.g. 6 with a UAPI 7 manager) is a
+            // supported combination, not a mismatch; only out-of-range UAPIs warn.
+            kernelUAPIVersion == null ||
+                kernelUAPIVersion !in Natives.MINIMAL_COMPATIBLE_KERNEL_UAPI..managerUAPIVersion ||
+                ksuVersion?.toUInt()?.toLong() != currentManagerVersionCode
+            )
 
     val showVersionMismatchWarning: Boolean
         get() = isVersionMismatch && isVersionSpoofSupported && isVersionSpoofed &&

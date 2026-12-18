@@ -227,6 +227,7 @@ object AiSuperuserController : AiSuperuserService {
             "enable", "enabled", "on" -> {
                 require(repo.setSuEnabled(true)) { "The kernel rejected enabling su." }
                 repo.execKsudFeatureSave()
+                repo.execKsudFeatureRebase("su_compat")
                 repo.setSuCompatModePref(0)
             }
 
@@ -234,12 +235,14 @@ object AiSuperuserController : AiSuperuserService {
                 require(repo.setSuEnabled(true)) { "The kernel rejected the persistent state." }
                 repo.execKsudFeatureSave()
                 require(repo.setSuEnabled(false)) { "The kernel rejected the runtime disable." }
+                repo.execKsudFeatureRebase("su_compat")
                 repo.setSuCompatModePref(0)
             }
 
             "disable_always", "disable", "off" -> {
                 require(repo.setSuEnabled(false)) { "The kernel rejected disabling su." }
                 repo.execKsudFeatureSave()
+                repo.execKsudFeatureRebase("su_compat")
                 repo.setSuCompatModePref(2)
             }
 
