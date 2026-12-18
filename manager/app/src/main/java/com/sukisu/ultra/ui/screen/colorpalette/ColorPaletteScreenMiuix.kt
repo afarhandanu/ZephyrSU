@@ -347,6 +347,11 @@ fun ColorPaletteScreenMiuix(
     ) { uri: Uri? ->
         uri?.let { actions.onExportImages(context, it) }
     }
+    val exportBackgroundLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("image/png")
+    ) { uri: Uri? ->
+        uri?.let { actions.onExportCustomBackground(context, it) }
+    }
     val importThemeLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
@@ -772,6 +777,29 @@ fun ColorPaletteScreenMiuix(
                                                 )
                                             },
                                             onClick = { actions.onCropCurrentBackground(context) }
+                                        )
+                                    }
+                                    if (hasCustomBg) {
+                                        HorizontalDivider()
+                                        ArrowPreference(
+                                            title = stringResource(id = R.string.settings_export_background),
+                                            summary = stringResource(id = R.string.settings_export_background_summary),
+                                            startAction = {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.FileDownload,
+                                                    modifier = Modifier.padding(end = 6.dp),
+                                                    contentDescription = stringResource(id = R.string.settings_export_background),
+                                                    tint = colorScheme.onBackground
+                                                )
+                                            },
+                                            onClick = {
+                                                val fileName = ImageStorage.exportImagesFileName(
+                                                    hasBackground = true,
+                                                    hasCardBackground = false,
+                                                    stickerCount = 0,
+                                                )
+                                                exportBackgroundLauncher.launch(fileName)
+                                            }
                                         )
                                     }
                                 }
