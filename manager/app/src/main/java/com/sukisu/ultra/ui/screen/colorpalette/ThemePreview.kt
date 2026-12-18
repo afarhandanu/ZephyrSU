@@ -121,6 +121,7 @@ import com.sukisu.ultra.ui.theme.backgroundAwareColor
 import com.sukisu.ultra.ui.theme.effectiveFor
 import com.sukisu.ultra.ui.theme.rememberKernelSUColorScheme
 import com.sukisu.ultra.ui.theme.withAppearance
+import com.sukisu.ultra.ui.theme.amoledBackground
 import com.sukisu.ultra.ui.util.ImageStorage
 import com.sukisu.ultra.ui.util.HomeCardSticker
 import com.sukisu.ultra.ui.util.HomeCardImageStyle
@@ -243,12 +244,16 @@ internal fun ThemePreviewMiuix(
     }
     val controller = ThemeController(
         colorSchemeMode = when {
+            // Mirrors MiuixKernelSUTheme: AMOLED renders as MonetDark plus the
+            // pure-black surface overlay below, and a saved key color seeds the
+            // theme whether or not Monet is on.
+            spec.isAmoled -> ColorSchemeMode.MonetDark
             !spec.miuixMonet && spec.isDark -> ColorSchemeMode.Dark
             !spec.miuixMonet -> ColorSchemeMode.Light
             spec.isDark -> ColorSchemeMode.MonetDark
             else -> ColorSchemeMode.MonetLight
         },
-        keyColor = if (spec.miuixMonet && spec.keyColor != 0) Color(spec.keyColor) else null,
+        keyColor = if (spec.keyColor != 0) Color(spec.keyColor) else null,
         isDark = spec.isDark,
         paletteStyle = paletteStyle,
         colorSpec = colorSpec,
@@ -268,7 +273,7 @@ internal fun ThemePreviewMiuix(
     ) {
         val overlayTokens = spec.appearance?.colorsFor(spec.isDark)
         MiuixTheme(controller = controller) {
-            val themedColors = MiuixTheme.colorScheme.withAppearance(overlayTokens)
+            val themedColors = MiuixTheme.colorScheme.amoledBackground(spec.isAmoled).withAppearance(overlayTokens)
             MiuixTheme(themedColors) {
                 CompositionLocalProvider(
                     LocalColorMode provides if (spec.isDark) ColorMode.DARK.value else ColorMode.LIGHT.value,

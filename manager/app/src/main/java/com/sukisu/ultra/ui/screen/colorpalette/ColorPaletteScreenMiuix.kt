@@ -131,6 +131,7 @@ import com.sukisu.ultra.ui.screen.home.isSupportedLinkUrl
 import com.sukisu.ultra.ui.screen.settings.ThemePackageOptions
 import com.sukisu.ultra.ui.screen.settings.ThemePackageOptionsSaver
 import com.sukisu.ultra.ui.theme.LocalBackgroundImagePath
+import com.sukisu.ultra.ui.theme.ColorMode
 import com.sukisu.ultra.ui.theme.LocalEnableBlur
 import com.sukisu.ultra.ui.theme.keyColorOptions
 import com.sukisu.ultra.ui.util.BlurredBar
@@ -272,6 +273,7 @@ fun ColorPaletteScreenMiuix(
         ThemePreviewSpec(
             keyColor = state.keyColor,
             isDark = isDark,
+            isAmoled = state.currentColorMode.isAmoled,
             miuixMonet = state.miuixMonet,
             paletteStyle = state.currentPaletteStyle,
             colorSpec = state.currentColorSpec,
@@ -514,12 +516,23 @@ fun ColorPaletteScreenMiuix(
                                     stringResource(id = R.string.settings_theme_mode_system),
                                     stringResource(id = R.string.settings_theme_mode_light),
                                     stringResource(id = R.string.settings_theme_mode_dark),
+                                    stringResource(id = R.string.theme_mode_amoled),
                                 )
                                 TabRowWithContour(
                                     tabs = themeItems,
-                                    selectedTabIndex = (if (state.themeMode >= 3) state.themeMode - 3 else state.themeMode).coerceIn(0, 2),
+                                    // AMOLED (6) is its own tab; Monet variants 3-5 fold
+                                    // back onto System/Light/Dark like before.
+                                    selectedTabIndex = when {
+                                        state.currentColorMode.isAmoled -> 3
+                                        state.themeMode >= 3 -> state.themeMode - 3
+                                        else -> state.themeMode
+                                    }.coerceIn(0, 3),
                                     onTabSelected = { index ->
-                                        actions.onSetThemeMode(index)
+                                        if (index == 3) {
+                                            actions.onSetColorMode(ColorMode.DARK_AMOLED)
+                                        } else {
+                                            actions.onSetThemeMode(index)
+                                        }
                                     },
                                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                                     colors = TabRowDefaults.tabRowColors(
@@ -549,93 +562,85 @@ fun ColorPaletteScreenMiuix(
                                     }
                                 )
 
-                                AnimatedVisibility(
-                                    visible = state.miuixMonet
-                                ) {
-                                    Column {
-                                        val colorItems = listOf(
-                                            stringResource(id = R.string.settings_key_color_default),
-                                            stringResource(id = R.string.color_red),
-                                            stringResource(id = R.string.color_pink),
-                                            stringResource(id = R.string.color_purple),
-                                            stringResource(id = R.string.color_deep_purple),
-                                            stringResource(id = R.string.color_indigo),
-                                            stringResource(id = R.string.color_blue),
-                                            stringResource(id = R.string.color_cyan),
-                                            stringResource(id = R.string.color_teal),
-                                            stringResource(id = R.string.color_green),
-                                            stringResource(id = R.string.color_yellow),
-                                            stringResource(id = R.string.color_amber),
-                                            stringResource(id = R.string.color_orange),
-                                            stringResource(id = R.string.color_brown),
-                                            stringResource(id = R.string.color_blue_grey),
-                                            stringResource(id = R.string.color_sakura),
+                                // Key color / style / spec stay reachable with Monet off,
+                                // matching Material: the saved seed still feeds the Miuix
+                                // theme (MiuixKernelSUTheme), so hiding the picker only
+                                // stranded the value with no way to change it here.
+                                val colorItems = listOf(
+                                    stringResource(id = R.string.settings_key_color_default),
+                                    stringResource(id = R.string.color_red),
+                                    stringResource(id = R.string.color_pink),
+                                    stringResource(id = R.string.color_purple),
+                                    stringResource(id = R.string.color_deep_purple),
+                                    stringResource(id = R.string.color_indigo),
+                                    stringResource(id = R.string.color_blue),
+                                    stringResource(id = R.string.color_cyan),
+                                    stringResource(id = R.string.color_teal),
+                                    stringResource(id = R.string.color_green),
+                                    stringResource(id = R.string.color_yellow),
+                                    stringResource(id = R.string.color_amber),
+                                    stringResource(id = R.string.color_orange),
+                                    stringResource(id = R.string.color_brown),
+                                    stringResource(id = R.string.color_blue_grey),
+                                    stringResource(id = R.string.color_sakura),
+                                )
+                                val colorValues = listOf(0) + keyColorOptions
+                                OverlayDropdownPreference(
+                                    title = stringResource(id = R.string.settings_key_color),
+                                    items = colorItems,
+                                    startAction = {
+                                        Icon(
+                                            Icons.Rounded.Colorize,
+                                            modifier = Modifier.padding(end = 6.dp),
+                                            contentDescription = stringResource(id = R.string.settings_key_color),
+                                            tint = colorScheme.onBackground
                                         )
-                                        val colorValues = listOf(0) + keyColorOptions
-                                        OverlayDropdownPreference(
-                                            title = stringResource(id = R.string.settings_key_color),
-                                            items = colorItems,
-                                            startAction = {
-                                                Icon(
-                                                    Icons.Rounded.Colorize,
-                                                    modifier = Modifier.padding(end = 6.dp),
-                                                    contentDescription = stringResource(id = R.string.settings_key_color),
-                                                    tint = colorScheme.onBackground
-                                                )
-                                            },
-                                            // A background-derived seed is not one of the fixed options, so it
-                                            // shows up as the default pick rather than a stale color.
-                                            selectedIndex = colorValues.indexOf(
-                                                if (state.extractColorFromBackground) 0 else state.keyColor
-                                            ).takeIf { it >= 0 } ?: 0,
-                                            onSelectedIndexChange = { index ->
-                                                actions.onSetKeyColor(colorValues[index])
-                                            }
-                                        )
-
-                                        AnimatedVisibility(
-                                            visible = state.keyColor != 0
-                                        ) {
-                                            Column {
-                                                val styles = PaletteStyle.entries
-                                                OverlayDropdownPreference(
-                                                    title = stringResource(R.string.settings_color_style),
-                                                    startAction = {
-                                                        Icon(
-                                                            Icons.Rounded.Style,
-                                                            modifier = Modifier.padding(end = 6.dp),
-                                                            contentDescription = stringResource(id = R.string.settings_color_style),
-                                                            tint = colorScheme.onBackground
-                                                        )
-                                                    },
-                                                    items = styles.map { it.name },
-                                                    selectedIndex = styles.indexOfFirst { it.name == state.colorStyle }.coerceAtLeast(0),
-                                                    onSelectedIndexChange = { index ->
-                                                        actions.onSetColorStyle(styles[index].name)
-                                                    }
-                                                )
-
-                                                val specs = ColorSpec.SpecVersion.entries
-                                                OverlayDropdownPreference(
-                                                    title = stringResource(R.string.settings_color_spec),
-                                                    startAction = {
-                                                        Icon(
-                                                            Icons.Rounded.DesignServices,
-                                                            modifier = Modifier.padding(end = 6.dp),
-                                                            contentDescription = stringResource(id = R.string.settings_color_spec),
-                                                            tint = colorScheme.onBackground
-                                                        )
-                                                    },
-                                                    items = specs.map { it.name },
-                                                    selectedIndex = specs.indexOfFirst { it.name == state.colorSpec }.coerceAtLeast(0),
-                                                    onSelectedIndexChange = { index ->
-                                                        actions.onSetColorSpec(specs[index].name)
-                                                    }
-                                                )
-                                            }
-                                        }
+                                    },
+                                    // A background-derived seed is not one of the fixed options, so it
+                                    // shows up as the default pick rather than a stale color.
+                                    selectedIndex = colorValues.indexOf(
+                                        if (state.extractColorFromBackground) 0 else state.keyColor
+                                    ).takeIf { it >= 0 } ?: 0,
+                                    onSelectedIndexChange = { index ->
+                                        actions.onSetKeyColor(colorValues[index])
                                     }
-                                }
+                                )
+
+                                val styles = PaletteStyle.entries
+                                OverlayDropdownPreference(
+                                    title = stringResource(R.string.settings_color_style),
+                                    startAction = {
+                                        Icon(
+                                            Icons.Rounded.Style,
+                                            modifier = Modifier.padding(end = 6.dp),
+                                            contentDescription = stringResource(id = R.string.settings_color_style),
+                                            tint = colorScheme.onBackground
+                                        )
+                                    },
+                                    items = styles.map { it.name },
+                                    selectedIndex = styles.indexOfFirst { it.name == state.colorStyle }.coerceAtLeast(0),
+                                    onSelectedIndexChange = { index ->
+                                        actions.onSetColorStyle(styles[index].name)
+                                    }
+                                )
+
+                                val specs = ColorSpec.SpecVersion.entries
+                                OverlayDropdownPreference(
+                                    title = stringResource(R.string.settings_color_spec),
+                                    startAction = {
+                                        Icon(
+                                            Icons.Rounded.DesignServices,
+                                            modifier = Modifier.padding(end = 6.dp),
+                                            contentDescription = stringResource(id = R.string.settings_color_spec),
+                                            tint = colorScheme.onBackground
+                                        )
+                                    },
+                                    items = specs.map { it.name },
+                                    selectedIndex = specs.indexOfFirst { it.name == state.colorSpec }.coerceAtLeast(0),
+                                    onSelectedIndexChange = { index ->
+                                        actions.onSetColorSpec(specs[index].name)
+                                    }
+                                )
                                 HorizontalDivider()
                                 ArrowPreference(
                                     title = stringResource(R.string.appearance_overlay_title),

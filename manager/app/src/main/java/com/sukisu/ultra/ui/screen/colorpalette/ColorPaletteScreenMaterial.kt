@@ -509,7 +509,7 @@ fun ColorPaletteScreenMaterial(
                                     listOf(ColorMode.SYSTEM) to stringResource(R.string.settings_theme_mode_system),
                                     listOf(ColorMode.LIGHT) to stringResource(R.string.settings_theme_mode_light),
                                     listOf(ColorMode.DARK) to stringResource(R.string.settings_theme_mode_dark),
-                                    listOf(ColorMode.DARK_AMOLED) to stringResource(R.string.settings_theme_mode_dark)
+                                    listOf(ColorMode.DARK_AMOLED) to stringResource(R.string.theme_mode_amoled)
                                 )
 
                                 options.chunked(4).forEach { rowOptions ->

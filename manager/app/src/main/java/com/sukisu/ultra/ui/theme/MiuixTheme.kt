@@ -100,7 +100,9 @@ fun MiuixKernelSUTheme(
             }
             // Overlay after the background-aware contrast tweak: an explicit theme/user colour
             // always wins. The tokens are resolved once per theme change, not per frame.
-            val overlaidColors = readableColors.withAppearance(appSettings.appearance?.colorsFor(darkTheme))
+            val overlaidColors = readableColors
+                .amoledBackground(appSettings.colorMode.isAmoled)
+                .withAppearance(appSettings.appearance?.colorsFor(darkTheme))
             MiuixTheme(overlaidColors) {
                 MonetColorsProvider.UpdateCss()
                 CompositionLocalProvider(

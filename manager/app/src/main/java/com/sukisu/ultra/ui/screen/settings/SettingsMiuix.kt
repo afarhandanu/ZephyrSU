@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Article
 import androidx.compose.material.icons.automirrored.rounded.Rule
 import androidx.compose.material.icons.rounded.Adb
+import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Collections
@@ -57,6 +58,7 @@ import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,6 +74,8 @@ import com.sukisu.ultra.R
 import com.sukisu.ultra.data.model.HomeLayoutStyle
 import com.sukisu.ultra.ui.UiMode
 import com.sukisu.ultra.ui.component.KsuIsValid
+import com.sukisu.ultra.ui.component.bottombar.NavIconAnimation
+import com.sukisu.ultra.ui.component.bottombar.NavIconAnimationConfig
 import com.sukisu.ultra.ui.component.SearchStatus
 import com.sukisu.ultra.ui.component.Storefront
 import com.sukisu.ultra.ui.component.dialog.rememberLoadingDialog
@@ -583,6 +587,26 @@ fun SettingPagerMiuix(
                             },
                             checked = uiState.showNavModule,
                             onCheckedChange = actions.onSetShowNavModule,
+                        )
+                        // Nav icon animation: same preference the Material picker writes;
+                        // the Miuix bottom bar renders through the same BottomBarIconContent,
+                        // so the control belongs here too. Read live so the bar recomposes
+                        // immediately on change.
+                        val iconAnimationRevision by NavIconAnimationConfig.revision.collectAsState()
+                        val iconAnimation = remember(iconAnimationRevision) { NavIconAnimationConfig.animation }
+                        val iconAnimations = NavIconAnimation.entries
+                        OverlayDropdownPreference(
+                            title = stringResource(R.string.settings_nav_icon_animation),
+                            summary = stringResource(R.string.settings_nav_icon_animation_summary),
+                            items = listOf(
+                                stringResource(R.string.settings_nav_icon_animation_morph),
+                                stringResource(R.string.settings_nav_icon_animation_fade),
+                            ),
+                            startAction = {
+                                Icon(Icons.Rounded.Animation, modifier = Modifier.padding(end = 6.dp), contentDescription = stringResource(R.string.settings_nav_icon_animation), tint = colorScheme.onBackground)
+                            },
+                            selectedIndex = iconAnimations.indexOf(iconAnimation).coerceAtLeast(0),
+                            onSelectedIndexChange = { NavIconAnimationConfig.animation = iconAnimations[it] },
                         )
                         SwitchPreference(
                             title = stringResource(R.string.settings_floating_auto_hide),

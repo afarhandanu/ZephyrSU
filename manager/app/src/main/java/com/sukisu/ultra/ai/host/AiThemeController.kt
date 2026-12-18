@@ -547,20 +547,22 @@ object AiThemeController : AiThemeService {
         val oldMode = repo.uiMode
         val currentThemeMode = repo.themeMode
         val newThemeMode = when (oldMode) {
+            // AMOLED exists in both shells; keep it across the switch.
             "material" if newMode == "miuix" -> {
                 val colorMode = ColorMode.fromValue(currentThemeMode)
-                val baseMode = if (colorMode == ColorMode.DARK_AMOLED) 2 else currentThemeMode
-                if (repo.miuixMonet && !colorMode.isMonet) {
-                    ColorMode.fromValue(baseMode).toMonetMode()
+                if (colorMode.isAmoled) {
+                    currentThemeMode
+                } else if (repo.miuixMonet && !colorMode.isMonet) {
+                    colorMode.toMonetMode()
                 } else if (!repo.miuixMonet && colorMode.isMonet) {
-                    ColorMode.fromValue(baseMode).toNonMonetMode()
+                    colorMode.toNonMonetMode()
                 } else {
-                    baseMode
+                    currentThemeMode
                 }
             }
             "miuix" if newMode == "material" -> {
                 val colorMode = ColorMode.fromValue(currentThemeMode)
-                if (colorMode.isMonet) colorMode.toNonMonetMode() else currentThemeMode
+                if (colorMode.isMonet && !colorMode.isAmoled) colorMode.toNonMonetMode() else currentThemeMode
             }
             else -> currentThemeMode
         }
@@ -572,6 +574,7 @@ object AiThemeController : AiThemeService {
         val parsed = parseColorMode(value)
         val normalized = if (repo.uiMode == "miuix") {
             when {
+                parsed.isAmoled -> parsed.value
                 repo.miuixMonet && !parsed.isMonet -> parsed.toMonetMode()
                 !repo.miuixMonet && parsed.isMonet -> parsed.toNonMonetMode()
                 else -> parsed.value
@@ -585,7 +588,9 @@ object AiThemeController : AiThemeService {
     private fun setMiuixMonet(enabled: Boolean) {
         val currentThemeMode = repo.themeMode
         val colorMode = ColorMode.fromValue(currentThemeMode)
-        val newThemeMode = if (enabled) {
+        val newThemeMode = if (colorMode.isAmoled) {
+            currentThemeMode
+        } else if (enabled) {
             if (!colorMode.isMonet) colorMode.toMonetMode() else currentThemeMode
         } else {
             if (colorMode.isMonet) colorMode.toNonMonetMode() else currentThemeMode

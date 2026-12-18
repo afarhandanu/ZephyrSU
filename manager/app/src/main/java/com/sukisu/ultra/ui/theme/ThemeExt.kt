@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.materialkolor.rememberDynamicColorScheme
+import top.yukonga.miuix.kmp.theme.Colors
 
 fun ColorScheme.amoledBackground(amoled: Boolean): ColorScheme =
     if (!amoled) this
@@ -21,6 +22,17 @@ fun ColorScheme.amoledBackground(amoled: Boolean): ColorScheme =
         surfaceDim = Color.Black,
         surfaceContainerLowest = Color.Black,
         surfaceContainerLow = Color.Black,
+        surfaceContainer = Color.Black,
+        surfaceContainerHigh = Color.Black,
+        surfaceContainerHighest = Color.Black,
+    )
+
+/** Miuix counterpart of [ColorScheme.amoledBackground]: pure-black page and card surfaces. */
+fun Colors.amoledBackground(amoled: Boolean): Colors =
+    if (!amoled) this
+    else copy(
+        background = Color.Black,
+        surface = Color.Black,
         surfaceContainer = Color.Black,
         surfaceContainerHigh = Color.Black,
         surfaceContainerHighest = Color.Black,
