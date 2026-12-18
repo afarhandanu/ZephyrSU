@@ -78,7 +78,10 @@ object ThemeController {
         if (uiMode == "miuix") {
             val miuixMonet = repo.miuixMonet
             val colorMode = ColorMode.fromValue(colorModeValue)
-            colorModeValue = if (!miuixMonet && colorMode.isMonet) {
+            // AMOLED is a first-class Miuix mode too; never fold it into Dark.
+            colorModeValue = if (colorMode.isAmoled) {
+                colorModeValue
+            } else if (!miuixMonet && colorMode.isMonet) {
                 colorMode.toNonMonetMode()
             } else if (miuixMonet && !colorMode.isMonet) {
                 colorMode.toMonetMode()

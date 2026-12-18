@@ -2613,19 +2613,22 @@ homePillScale = repo.homePillScale,
         val currentThemeMode = repo.themeMode
 
         val newThemeMode = when (oldMode) {
+            // AMOLED exists in both shells now, so it survives the switch as-is
+            // instead of being forced down to Dark.
             "material" if mode == "miuix" -> {
                 val colorMode = ColorMode.fromValue(currentThemeMode)
-                val baseMode = if (colorMode == ColorMode.DARK_AMOLED) 2 else currentThemeMode
-                if (repo.miuixMonet && !colorMode.isMonet) {
-                    ColorMode.fromValue(baseMode).toMonetMode()
+                if (colorMode.isAmoled) {
+                    currentThemeMode
+                } else if (repo.miuixMonet && !colorMode.isMonet) {
+                    colorMode.toMonetMode()
                 } else if (!repo.miuixMonet && colorMode.isMonet) {
-                    ColorMode.fromValue(baseMode).toNonMonetMode()
-                } else baseMode
+                    colorMode.toNonMonetMode()
+                } else currentThemeMode
             }
 
             "miuix" if mode == "material" -> {
                 val colorMode = ColorMode.fromValue(currentThemeMode)
-                if (colorMode.isMonet) {
+                if (colorMode.isMonet && !colorMode.isAmoled) {
                     colorMode.toNonMonetMode()
                 } else currentThemeMode
             }
@@ -2851,7 +2854,11 @@ homePillScale = repo.homePillScale,
     fun setMiuixMonet(enabled: Boolean) {
         val currentThemeMode = repo.themeMode
         val colorMode = ColorMode.fromValue(currentThemeMode)
-        val newThemeMode = if (enabled) {
+        // AMOLED is its own mode in both shells; toggling Monet must not
+        // downgrade it to Dark (isMonet is true for AMOLED's value).
+        val newThemeMode = if (colorMode.isAmoled) {
+            currentThemeMode
+        } else if (enabled) {
             if (!colorMode.isMonet) colorMode.toMonetMode() else currentThemeMode
         } else {
             if (colorMode.isMonet) colorMode.toNonMonetMode() else currentThemeMode
