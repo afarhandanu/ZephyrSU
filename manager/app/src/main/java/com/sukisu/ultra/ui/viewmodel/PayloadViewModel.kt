@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.isActive
+import androidx.annotation.StringRes
 import com.sukisu.ultra.R
 import com.sukisu.ultra.ksuApp
 import com.sukisu.ultra.ui.util.ArbExtractor
@@ -41,6 +42,13 @@ class PayloadViewModel : ViewModel() {
         )
     )
     val uiState: StateFlow<PayloadUiState> = _uiState.asStateFlow()
+
+    /** Localized headline for [e], keeping the raw extractor detail as secondary text. */
+    private fun errorWithDetail(@StringRes headlineRes: Int, e: Exception): String {
+        val headline = ksuApp.getString(headlineRes)
+        val detail = e.message?.takeIf { it.isNotBlank() && it != headline }
+        return if (detail == null) headline else "$headline\n$detail"
+    }
 
     private var activeSession: PayloadExtractor.PayloadSession? = null
     private var loadJob: Job? = null
@@ -172,7 +180,7 @@ class PayloadViewModel : ViewModel() {
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = e.message ?: ksuApp.getString(R.string.payload_open_failed)
+                        errorMessage = errorWithDetail(R.string.payload_open_failed, e)
                     )
                 }
             }
@@ -229,7 +237,7 @@ class PayloadViewModel : ViewModel() {
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = e.message ?: ksuApp.getString(R.string.payload_remote_failed)
+                        errorMessage = errorWithDetail(R.string.payload_remote_failed, e)
                     )
                 }
             }
@@ -301,7 +309,7 @@ class PayloadViewModel : ViewModel() {
                 }
                 Log.e("PayloadViewModel", "extractPartition failed for $partitionName", e)
                 updatePartitionState(partitionName) {
-                    it.copy(isExtracting = false, error = e.message ?: ksuApp.getString(R.string.payload_extract_failed))
+                    it.copy(isExtracting = false, error = errorWithDetail(R.string.payload_extract_failed, e))
                 }
             }
         }
@@ -373,7 +381,7 @@ class PayloadViewModel : ViewModel() {
                     }
                     Log.e("PayloadViewModel", "extractAll failed for $pName", e)
                     updatePartitionState(pName) {
-                        it.copy(isExtracting = false, error = e.message ?: ksuApp.getString(R.string.payload_extract_failed))
+                        it.copy(isExtracting = false, error = errorWithDetail(R.string.payload_extract_failed, e))
                     }
                 }
             }
@@ -620,7 +628,7 @@ class PayloadViewModel : ViewModel() {
                 throw e
             } catch (e: Exception) {
                 Log.e("PayloadViewModel", "inspectLocalDevice failed", e)
-                _uiState.update { it.copy(isInspecting = false, inspectingMessage = "", errorMessage = e.message ?: e.toString()) }
+                _uiState.update { it.copy(isInspecting = false, inspectingMessage = "", errorMessage = errorWithDetail(R.string.payload_local_inspect_failed, e)) }
             }
         }
     }

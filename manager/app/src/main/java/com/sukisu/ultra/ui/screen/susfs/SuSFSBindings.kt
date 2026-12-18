@@ -374,6 +374,7 @@ internal fun SuSFSTabContent(uiState: SuSFSUiState, viewModel: SuSFSViewModel) {
                 executeInPostFsData = uiState.executeInPostFsData,
                 onExecuteInPostFsDataChange = { viewModel.setExecuteInPostFsData(it) },
                 isLoading = uiState.isLoading,
+                onLoadingChange = viewModel::setBackupRestoreLoading,
                 onShowSlotInfo = {
                     viewModel.showSlotInfoDialog(true)
                     viewModel.loadSlotInfo(context)

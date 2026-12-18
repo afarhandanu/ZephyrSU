@@ -36,6 +36,12 @@ class SuSFSViewModel(
     private val _uiState = MutableStateFlow(SuSFSUiState())
     val uiState: StateFlow<SuSFSUiState> = _uiState.asStateFlow()
 
+    /** Backup/restore runs in the component; mirror it into the shared loading state so
+     *  the rest of the page disables and the progress bar shows, like other operations. */
+    fun setBackupRestoreLoading(loading: Boolean) {
+        _uiState.update { it.copy(isLoading = loading) }
+    }
+
     fun setSelectedTab(tab: SuSFSTab) {
         _uiState.update {
             it.copy(

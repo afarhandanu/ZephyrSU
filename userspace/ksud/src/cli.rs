@@ -693,6 +693,15 @@ enum Feature {
 
     /// Save current kernel feature states to file
     Save,
+
+    /// Accept the current value of one feature as the drift baseline.
+    /// For manager-originated changes made through a native setter instead of
+    /// `feature set`, so they are not reported as external changes. Only the
+    /// named feature is rebased; other drift stays visible.
+    Rebase {
+        /// Feature ID or name
+        id: String,
+    },
 }
 
 #[derive(clap::Subcommand, Debug)]
@@ -1486,6 +1495,7 @@ pub fn run() -> Result<()> {
             Feature::Changes => crate::feature::external_changes(),
             Feature::Load => crate::feature::load_config_and_apply(),
             Feature::Save => crate::feature::save_config(),
+            Feature::Rebase { id } => crate::feature::rebase_feature_named(&id),
         },
         Commands::Extension { command } => match command {
             Extension::VersionSpoof { command } => match command {

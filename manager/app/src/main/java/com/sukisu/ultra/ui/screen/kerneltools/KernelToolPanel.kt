@@ -1,5 +1,6 @@
 package com.sukisu.ultra.ui.screen.kerneltools
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -9,7 +10,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.sukisu.ultra.ui.LocalUiMode
+import com.sukisu.ultra.ui.UiMode
 import com.sukisu.ultra.ui.component.material.FolkWallpaperSurface
+import com.sukisu.ultra.ui.theme.LocalBackgroundImagePath
+import com.sukisu.ultra.ui.theme.LocalCardBackgroundAlpha
 import com.sukisu.ultra.ui.component.material.LocalWallpaperSupportingColor
 import com.sukisu.ultra.wallpaper.LocalFolkWallpaperTokens
 import com.sukisu.ultra.wallpaper.WallpaperSurfaceRole
@@ -18,8 +23,11 @@ import com.sukisu.ultra.wallpaper.WallpaperSurfaceRole
  * Backing panel for kernel-tool content that would otherwise sit bare on the wallpaper.
  *
  * In wallpaper mode it draws the shared group material (the same fill the list rows and cards use,
- * following the Surface opacity setting) behind [content]. Outside wallpaper mode it adds nothing:
- * [outerPadding] and [innerPadding] are skipped, so the page keeps its original layout.
+ * following the Surface opacity setting) behind [content]. Under a custom background image (which
+ * has no wallpaper tokens, notably in Miuix) it draws the mode's native card fill at the card
+ * background alpha instead, so content never sits bare on the image. With no background image it
+ * adds nothing: [outerPadding] and [innerPadding] are skipped, so the page keeps its original
+ * layout.
  */
 @Composable
 internal fun KernelToolPanel(
@@ -29,7 +37,20 @@ internal fun KernelToolPanel(
     content: @Composable () -> Unit,
 ) {
     if (LocalFolkWallpaperTokens.current == null) {
-        Box(modifier) { content() }
+        if (LocalBackgroundImagePath.current.isEmpty()) {
+            Box(modifier) { content() }
+            return
+        }
+        val fill = when (LocalUiMode.current) {
+            UiMode.Miuix -> top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.surfaceContainer
+            UiMode.Material -> MaterialTheme.colorScheme.surfaceContainer
+        }.copy(alpha = LocalCardBackgroundAlpha.current)
+        Box(
+            modifier
+                .padding(outerPadding)
+                .background(fill, RoundedCornerShape(24.dp))
+                .padding(innerPadding)
+        ) { content() }
         return
     }
     FolkWallpaperSurface(

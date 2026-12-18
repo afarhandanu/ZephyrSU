@@ -729,6 +729,10 @@ class SettingsRepositoryImpl : SettingsRepository {
         execKsud("feature save", true)
     }
 
+    override fun execKsudFeatureRebase(feature: String) {
+        execKsud("feature rebase $feature", true)
+    }
+
     private fun registerSuiManager() {
         val pkg = "'${ksuApp.packageName.replace("'", "'\\''")}'"
         execKsudResult("sui register-manager --package $pkg")

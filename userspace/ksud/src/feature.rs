@@ -322,6 +322,17 @@ fn rebase_feature(feature: FeatureId) {
     }
 }
 
+/// Rebase one feature's drift baseline to its current kernel value.
+/// Used by the manager after toggling a feature through a native setter
+/// (which bypasses `feature set` and its rebase). Module-originated calls
+/// are ignored inside `rebase_feature`, same as for `feature set`.
+pub fn rebase_feature_named(id: &str) -> Result<()> {
+    let feature_id = parse_feature_id(id)?;
+    rebase_feature(feature_id);
+    println!("Feature '{}' baseline updated", feature_id.name());
+    Ok(())
+}
+
 pub fn external_changes() -> Result<()> {
     detect_external_changes("on-demand");
     let boot_id = current_boot_id()?;

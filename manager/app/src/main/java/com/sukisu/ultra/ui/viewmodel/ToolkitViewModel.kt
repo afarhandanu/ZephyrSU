@@ -55,6 +55,7 @@ internal class ToolkitViewModel : ViewModel() {
         withContext(Dispatchers.IO) {
             check(Natives.setKernelUmountEnabled(enabled)) { ksuApp.getString(R.string.toolkit_unsupported) }
             execKsud("feature save", true)
+            execKsud("feature rebase kernel_umount", true)
         }
     }
 

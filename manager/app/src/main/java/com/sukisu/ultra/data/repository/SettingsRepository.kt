@@ -220,6 +220,10 @@ interface SettingsRepository {
 
     fun execKsudFeatureSave()
 
+    /** Accept the current value of [feature] as the drift baseline after a
+     *  manager-originated native toggle, so it is not reported as an external change. */
+    fun execKsudFeatureRebase(feature: String)
+
     suspend fun getNomountStatus(): Result<NomountStatus>
     suspend fun setNomountIsolated(enabled: Boolean): Result<Unit>
     suspend fun injectNomountRules(): Result<Unit>

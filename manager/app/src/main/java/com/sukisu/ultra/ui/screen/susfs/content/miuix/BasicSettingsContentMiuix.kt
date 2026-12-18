@@ -33,6 +33,7 @@ fun BasicSettingsContentMiuix(
     executeInPostFsData: Boolean,
     onExecuteInPostFsDataChange: (Boolean) -> Unit,
     isLoading: Boolean,
+    onLoadingChange: (Boolean) -> Unit,
     onShowSlotInfo: () -> Unit,
     cmdlineOrBootconfigPath: String = "",
     onCmdlineOrBootconfigApply: (String) -> Unit = {},
@@ -233,7 +234,7 @@ fun BasicSettingsContentMiuix(
 
     BackupRestoreComponentMiuix(
         isLoading = isLoading,
-        onLoadingChange = { },
+        onLoadingChange = onLoadingChange,
         onConfigReload = onConfigReload
     )
 
