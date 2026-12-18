@@ -1159,7 +1159,7 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
             id = "theme.color_style",
             titleRes = R.string.settings_color_style,
             icon = Icons.Rounded.Style,
-            route = Route.ColorPalette(),
+            route = Route.ColorPalette("colors"),
             aliases = listOf("color", "colour", "style", "palette", "tonal", "warna", "gaya"),
         )
     )
@@ -1170,7 +1170,7 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
             id = "theme.color_spec",
             titleRes = R.string.settings_color_spec,
             icon = Icons.Rounded.DesignServices,
-            route = Route.ColorPalette(),
+            route = Route.ColorPalette("colors"),
             aliases = listOf("color", "spec", "version", "2021", "2025", "warna"),
         )
     )
@@ -1182,7 +1182,7 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
             titleRes = R.string.appearance_overlay_title,
             summaryRes = R.string.appearance_overlay_summary,
             icon = Icons.Filled.Palette,
-            route = Route.ColorPalette(),
+            route = Route.ColorPalette("colors"),
             aliases = listOf("appearance", "overlay", "color", "image effect", "warna", "tampilan"),
         )
     )
@@ -1194,7 +1194,7 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
             titleRes = R.string.settings_background_appearance,
             summaryRes = R.string.settings_background_appearance_summary,
             icon = Icons.Filled.Wallpaper,
-            route = Route.ColorPalette(),
+            route = Route.ColorPalette("background"),
             aliases = listOf("background", "wallpaper", "image", "blur", "scrim", "latar"),
         )
     )
@@ -1230,7 +1230,7 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
             titleRes = R.string.settings_show_fullstatus,
             summaryRes = R.string.settings_show_fullstatus_summary,
             icon = Icons.Filled.Visibility,
-            route = Route.ColorPalette(),
+            route = Route.ColorPalette("icon_text"),
             aliases = listOf("status", "full", "show", "home", "tampil"),
         )
     )
@@ -1241,7 +1241,7 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
             id = "theme.home_card_image",
             titleRes = R.string.settings_home_card_image,
             icon = Icons.Rounded.Image,
-            route = Route.ColorPalette(),
+            route = Route.ColorPalette("home_card"),
             aliases = listOf("home", "card", "image", "photo", "gambar", "kartu"),
         )
     )
@@ -1253,7 +1253,7 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
             titleRes = R.string.settings_hide_home_card_decoration,
             summaryRes = R.string.settings_hide_home_card_decoration_summary,
             icon = Icons.Filled.VisibilityOff,
-            route = Route.ColorPalette(),
+            route = Route.ColorPalette("home_card"),
             aliases = listOf("home", "card", "decoration", "hide", "sembunyi"),
         )
     )
@@ -1265,7 +1265,7 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
             titleRes = R.string.settings_hide_home_card_status_text,
             summaryRes = R.string.settings_hide_home_card_status_text_summary,
             icon = Icons.AutoMirrored.Rounded.LabelOff,
-            route = Route.ColorPalette(),
+            route = Route.ColorPalette("home_card"),
             aliases = listOf("home", "card", "status", "text", "hide", "sembunyi"),
         )
     )
@@ -1276,7 +1276,7 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
             id = "theme.home_card_image_position",
             titleRes = R.string.settings_home_card_image_position,
             icon = Icons.Rounded.SwapHoriz,
-            route = Route.ColorPalette(),
+            route = Route.ColorPalette("home_card"),
             aliases = listOf("home", "card", "image", "position", "posisi"),
         )
     )
@@ -1287,7 +1287,7 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
             id = "theme.home_card_image_clear",
             titleRes = R.string.settings_home_card_image_clear,
             icon = Icons.Filled.Delete,
-            route = Route.ColorPalette(),
+            route = Route.ColorPalette("home_card"),
             aliases = listOf("home", "card", "image", "clear", "remove", "hapus"),
         )
     )
@@ -1299,7 +1299,7 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
             titleRes = R.string.settings_show_home_card_image_without_background,
             summaryRes = R.string.settings_show_home_card_image_without_background_summary,
             icon = Icons.Filled.Image,
-            route = Route.ColorPalette(),
+            route = Route.ColorPalette("home_card"),
             aliases = listOf("home", "card", "image", "background", "latar"),
         )
     )
@@ -1310,7 +1310,7 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
             id = "theme.home_status_alignment",
             titleRes = R.string.settings_home_status_alignment,
             icon = Icons.Filled.FormatAlignLeft,
-            route = Route.ColorPalette(),
+            route = Route.ColorPalette("home_card"),
             aliases = listOf("home", "status", "alignment", "align", "rata"),
         )
     )
@@ -1321,7 +1321,7 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
             id = "theme.home_pill_scale",
             titleRes = R.string.settings_home_pill_scale,
             icon = Icons.Filled.Circle,
-            route = Route.ColorPalette(),
+            route = Route.ColorPalette("home_card"),
             aliases = listOf("home", "pill", "scale", "size", "ukuran"),
         )
     )
@@ -1332,7 +1332,7 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
             id = "theme.home_status_scale",
             titleRes = R.string.settings_home_status_scale,
             icon = Icons.Rounded.AspectRatio,
-            route = Route.ColorPalette(),
+            route = Route.ColorPalette("home_card"),
             aliases = listOf("home", "status", "scale", "size", "ukuran"),
         )
     )
@@ -1343,7 +1343,7 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
             id = "theme.home_status_width",
             titleRes = R.string.settings_home_status_width,
             icon = Icons.Filled.SwapHoriz,
-            route = Route.ColorPalette(),
+            route = Route.ColorPalette("home_card"),
             aliases = listOf("home", "status", "width", "wide", "lebar"),
         )
     )
@@ -1355,7 +1355,7 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
             titleRes = R.string.settings_support_links,
             summaryRes = R.string.settings_support_links_summary,
             icon = Icons.Filled.Info,
-            route = Route.ColorPalette(),
+            route = Route.ColorPalette("home_card"),
             aliases = listOf("support", "links", "card", "dukungan"),
         )
     )
@@ -1367,7 +1367,7 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
             titleRes = R.string.settings_support_links_custom_title,
             summaryRes = R.string.settings_support_links_custom_title_summary,
             icon = Icons.Rounded.TextFields,
-            route = Route.ColorPalette(),
+            route = Route.ColorPalette("home_card"),
             aliases = listOf("support", "title", "custom", "judul"),
             available = { it.supportLinksStyle == SupportLinksStyle.CUSTOM },
         )
@@ -1380,7 +1380,7 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
             titleRes = R.string.settings_support_links_custom_subtitle,
             summaryRes = R.string.settings_support_links_custom_subtitle_summary,
             icon = Icons.AutoMirrored.Rounded.Notes,
-            route = Route.ColorPalette(),
+            route = Route.ColorPalette("home_card"),
             aliases = listOf("support", "subtitle", "custom", "subjudul"),
             available = { it.supportLinksStyle == SupportLinksStyle.CUSTOM },
         )
@@ -1393,7 +1393,7 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
             titleRes = R.string.settings_support_links_custom_url,
             summaryRes = R.string.settings_support_links_custom_url_summary,
             icon = Icons.Rounded.Link,
-            route = Route.ColorPalette(),
+            route = Route.ColorPalette("home_card"),
             aliases = listOf("support", "url", "link", "custom"),
             available = { it.supportLinksStyle == SupportLinksStyle.CUSTOM },
         )
@@ -1405,7 +1405,7 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
             id = "theme.home_card_sticker",
             titleRes = R.string.settings_home_card_sticker,
             icon = Icons.Filled.EmojiEmotions,
-            route = Route.ColorPalette(),
+            route = Route.ColorPalette("home_card"),
             aliases = listOf("home", "card", "sticker", "stiker"),
         )
     )
@@ -1416,7 +1416,7 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
             id = "theme.home_card_sticker_rotation",
             titleRes = R.string.settings_home_card_sticker_rotation,
             icon = Icons.Filled.RotateRight,
-            route = Route.ColorPalette(),
+            route = Route.ColorPalette("home_card"),
             aliases = listOf("sticker", "rotation", "rotate", "putar", "stiker"),
         )
     )
@@ -1427,7 +1427,7 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
             id = "theme.home_card_sticker_size",
             titleRes = R.string.settings_home_card_sticker_size,
             icon = Icons.Rounded.AspectRatio,
-            route = Route.ColorPalette(),
+            route = Route.ColorPalette("home_card"),
             aliases = listOf("sticker", "size", "scale", "ukuran", "stiker"),
         )
     )
@@ -1439,7 +1439,7 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
             titleRes = R.string.settings_page_scale,
             summaryRes = R.string.settings_page_scale_summary,
             icon = Icons.Rounded.AspectRatio,
-            route = Route.ColorPalette(),
+            route = Route.ColorPalette("interaction"),
             aliases = listOf("scale", "density", "size", "zoom", "ukuran"),
         )
     )
@@ -1451,7 +1451,7 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
             titleRes = R.string.settings_module_description_max_lines,
             summaryRes = R.string.settings_module_description_max_lines_summary,
             icon = Icons.Rounded.Description,
-            route = Route.ColorPalette(),
+            route = Route.ColorPalette("details"),
             aliases = listOf("module", "description", "lines", "collapse", "deskripsi"),
         )
     )

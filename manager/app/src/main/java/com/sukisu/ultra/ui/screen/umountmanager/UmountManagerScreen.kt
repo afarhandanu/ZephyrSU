@@ -46,6 +46,7 @@ fun UmountManagerScreen() {
     val operationFailedText = stringResource(R.string.operation_failed)
     val configAppliedText = stringResource(R.string.config_applied)
     val umountPathAddedText = stringResource(R.string.umount_path_added)
+    val umountPathAlreadyExistsText = stringResource(R.string.umount_path_already_exists)
     val confirmDelete = stringResource(R.string.confirm_delete)
 
     fun loadPaths() {
@@ -70,7 +71,10 @@ fun UmountManagerScreen() {
         onAddPath = { path, flags ->
             showAddDialog = false
 
-            scope.launch(Dispatchers.IO) {
+            // The dialogs already reject duplicates; this guards a stale list.
+            if (pathList.any { it.path == path }) {
+                Toast.makeText(context, umountPathAlreadyExistsText, Toast.LENGTH_SHORT).show()
+            } else scope.launch(Dispatchers.IO) {
                 val success = addUmountPath(path, flags)
                 withContext(Dispatchers.Main) {
                     if (success) {

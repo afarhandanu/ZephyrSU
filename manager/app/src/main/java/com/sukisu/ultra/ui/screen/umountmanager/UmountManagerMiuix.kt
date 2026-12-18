@@ -152,7 +152,7 @@ fun UmountManagerMiuix(
                     }
                 }
             } else {
-                items(state.pathList, key = { it.path }) { entry ->
+                items(state.pathList.distinctBy { it.path }, key = { it.path }) { entry ->
                     UmountPathCardMiuix(
                         entry = entry,
                         onDelete = {
@@ -190,6 +190,7 @@ fun UmountManagerMiuix(
 
         if (state.showAddDialog) {
             AddUmountPathDialogMiuix(
+                existingPaths = state.pathList.map { it.path }.toSet(),
                 onDismiss = actions.onDismissAddDialog,
                 onConfirm = actions.onAddPath
             )
@@ -250,11 +251,13 @@ private fun UmountPathCardMiuix(
 
 @Composable
 private fun AddUmountPathDialogMiuix(
+    existingPaths: Set<String>,
     onDismiss: () -> Unit,
     onConfirm: (String, Int) -> Unit
 ) {
     var path by rememberSaveable { mutableStateOf("") }
     var flags by rememberSaveable { mutableStateOf("0") }
+    val isDuplicate = path.trim() in existingPaths
     val showDialog = remember { mutableStateOf(true) }
 
     OverlayDialog(
@@ -273,6 +276,16 @@ private fun AddUmountPathDialogMiuix(
                     modifier = Modifier.fillMaxWidth(),
                     useLabelAsPlaceholder = true
                 )
+
+                if (isDuplicate) {
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Text(
+                        text = stringResource(R.string.umount_path_already_exists),
+                        color = colorScheme.error,
+                        modifier = Modifier.padding(start = 12.dp)
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(12.dp))
 
@@ -311,9 +324,9 @@ private fun AddUmountPathDialogMiuix(
                         onClick = {
                             val flagsInt = flags.toIntOrNull() ?: 0
                             showDialog.value = false
-                            onConfirm(path, flagsInt)
+                            onConfirm(path.trim(), flagsInt)
                         },
-                        enabled = path.isNotBlank(),
+                        enabled = path.isNotBlank() && !isDuplicate,
                         modifier = Modifier.weight(1f)
                     )
                 }
