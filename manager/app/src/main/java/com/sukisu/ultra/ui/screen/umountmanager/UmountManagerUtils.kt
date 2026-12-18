@@ -17,6 +17,8 @@ fun parseUmountPaths(output: String): List<UmountPathEntry> {
     val lines = output.lines().filter { it.isNotBlank() }
     if (lines.size < 2) return emptyList()
 
+    // distinctBy: a duplicated path (e.g. added twice) must not reach the
+    // LazyColumn keyed by path, where duplicate keys crash composition.
     return lines.drop(2).mapNotNull { line ->
         val parts = line.trim().split(Regex("\\s+"))
         if (parts.size >= 2) {
@@ -25,7 +27,7 @@ fun parseUmountPaths(output: String): List<UmountPathEntry> {
                 flags = parts[1].toIntOrNull() ?: 0
             )
         } else null
-    }
+    }.distinctBy { it.path }
 }
 
 fun Int.toUmountFlagName(context: Context): String {

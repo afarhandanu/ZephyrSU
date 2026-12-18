@@ -537,6 +537,7 @@
     <string name="confirm_delete">Confirm Delete</string>
     <string name="confirm_delete_umount_path">Are you sure you want to delete the path %s?</string>
     <string name="umount_path_added">Path added, will take effect after reboot</string>
+    <string name="umount_path_already_exists">This path is already in the list</string>
     <string name="umount_path_removed">Path removed, will take effect after reboot</string>
     <string name="operation_failed">Operation failed</string>
     <string name="confirm_action">Confirm Action</string>

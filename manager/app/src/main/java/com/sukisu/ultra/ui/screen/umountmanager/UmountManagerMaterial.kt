@@ -139,7 +139,7 @@ fun UmountManagerMaterial(
                     contentPadding = PaddingValues(horizontal = SPACING_LARGE, vertical = SPACING_MEDIUM),
                     verticalArrangement = Arrangement.spacedBy(SPACING_MEDIUM)
                 ) {
-                    items(state.pathList, key = { it.path }) { entry ->
+                    items(state.pathList.distinctBy { it.path }, key = { it.path }) { entry ->
                         UmountPathCardMaterial(
                             entry = entry,
                             onDelete = {
@@ -180,6 +180,7 @@ fun UmountManagerMaterial(
 
         if (state.showAddDialog) {
             AddUmountPathDialogMaterial(
+                existingPaths = state.pathList.map { it.path }.toSet(),
                 onDismiss = actions.onDismissAddDialog,
                 onConfirm = actions.onAddPath
             )
@@ -236,11 +237,13 @@ fun UmountPathCardMaterial(
 
 @Composable
 fun AddUmountPathDialogMaterial(
+    existingPaths: Set<String>,
     onDismiss: () -> Unit,
     onConfirm: (String, Int) -> Unit
 ) {
     var path by rememberSaveable { mutableStateOf("") }
     var flags by rememberSaveable { mutableStateOf("0") }
+    val isDuplicate = path.trim() in existingPaths
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -252,7 +255,11 @@ fun AddUmountPathDialogMaterial(
                     onValueChange = { path = it },
                     label = { Text(stringResource(R.string.mount_path)) },
                     modifier = Modifier.fillMaxWidth(),
-                    singleLine = true
+                    singleLine = true,
+                    isError = isDuplicate,
+                    supportingText = if (isDuplicate) {
+                        { Text(stringResource(R.string.umount_path_already_exists)) }
+                    } else null
                 )
 
                 Spacer(modifier = Modifier.height(SPACING_MEDIUM))
@@ -278,9 +285,9 @@ fun AddUmountPathDialogMaterial(
             TextButton(
                 onClick = {
                     val flagsInt = flags.toIntOrNull() ?: 0
-                    onConfirm(path, flagsInt)
+                    onConfirm(path.trim(), flagsInt)
                 },
-                enabled = path.isNotBlank()
+                enabled = path.isNotBlank() && !isDuplicate
             ) {
                 Text(stringResource(android.R.string.ok))
             }
