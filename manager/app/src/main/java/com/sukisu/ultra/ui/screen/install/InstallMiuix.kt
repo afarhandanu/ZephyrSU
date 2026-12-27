@@ -55,6 +55,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -550,7 +551,7 @@ private fun SelectInstallMethod(
                 onClick = { onClick(option) },
                 pressFeedbackType = PressFeedbackType.Sink,
             ) {
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .border(
@@ -559,30 +560,63 @@ private fun SelectInstallMethod(
                             shape = RoundedCornerShape(CardDefaults.CornerRadius),
                         )
                         .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = stringResource(id = option.label),
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = colorScheme.onSurface,
-                        )
-                        if (!option.summary.isNullOrBlank()) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = option.summary.orEmpty(),
-                                fontSize = 13.sp,
-                                color = colorScheme.onSurfaceVariantSummary,
+                                text = stringResource(id = option.label),
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = colorScheme.onSurface,
+                            )
+                            if (!option.summary.isNullOrBlank()) {
+                                Text(
+                                    text = option.summary.orEmpty(),
+                                    fontSize = 13.sp,
+                                    color = colorScheme.onSurfaceVariantSummary,
+                                )
+                            }
+                        }
+                        if (selected) {
+                            Icon(
+                                imageVector = Icons.Rounded.CheckCircleOutline,
+                                contentDescription = null,
+                                tint = colorScheme.primary,
                             )
                         }
                     }
-                    if (selected) {
-                        Icon(
-                            imageVector = Icons.Rounded.CheckCircleOutline,
-                            contentDescription = null,
-                            tint = colorScheme.primary,
-                        )
+                    if (option is InstallMethod.HorizonKernel) {
+                        val zipChosen =
+                            (state.installMethod as? InstallMethod.HorizonKernel)?.uri != null
+                        Column(
+                            modifier = Modifier.padding(top = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            state.anyKernelZipName?.let { zipName ->
+                                Text(
+                                    text = zipName,
+                                    fontSize = 14.sp,
+                                    color = colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            TextButton(
+                                modifier = Modifier.fillMaxWidth(),
+                                text = stringResource(
+                                    id = if (zipChosen) {
+                                        R.string.install_anykernel_choose_change_zip
+                                    } else {
+                                        R.string.install_anykernel_choose_zip
+                                    }
+                                ),
+                                colors = ButtonDefaults.textButtonColorsPrimary(),
+                                onClick = { onClick(option) },
+                            )
+                        }
                     }
                 }
             }

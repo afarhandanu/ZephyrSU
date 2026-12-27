@@ -66,6 +66,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import com.sukisu.ultra.ui.component.material.SegmentedTextField
 import com.sukisu.ultra.ui.component.material.SnackBarHost
 import com.sukisu.ultra.ui.component.material.TopBarBackButton
@@ -436,6 +437,41 @@ private fun SelectInstallMethod(
                         haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
                         onClick(option)
                     },
+                    footer = if (option is InstallMethod.HorizonKernel) {
+                        {
+                            val zipChosen =
+                                (state.installMethod as? InstallMethod.HorizonKernel)?.uri != null
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                state.anyKernelZipName?.let { zipName ->
+                                    Text(
+                                        text = zipName,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Button(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                                        onClick(option)
+                                    },
+                                ) {
+                                    Text(
+                                        stringResource(
+                                            if (zipChosen) {
+                                                R.string.install_anykernel_choose_change_zip
+                                            } else {
+                                                R.string.install_anykernel_choose_zip
+                                            }
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        null
+                    },
                 )
             }
         }
@@ -448,6 +484,7 @@ private fun InstallMethodCard(
     summary: String?,
     selected: Boolean,
     onClick: () -> Unit,
+    footer: (@Composable () -> Unit)? = null,
 ) {
     val borderColor by animateColorAsState(
         if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
@@ -467,25 +504,29 @@ private fun InstallMethodCard(
         },
         border = BorderStroke(2.dp, borderColor),
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RadioButton(selected = selected, onClick = null)
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                )
-                if (!summary.isNullOrBlank()) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = selected, onClick = null)
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = summary,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
                     )
+                    if (!summary.isNullOrBlank()) {
+                        Text(
+                            text = summary,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
+            }
+            footer?.let {
+                Column(modifier = Modifier.padding(top = 12.dp)) { it() }
             }
         }
     }
