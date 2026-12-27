@@ -14,6 +14,7 @@ internal data class InstallUiState(
     val installMode: InstallMode,
     val installMethod: InstallMethod?,
     val anyKernelAvailable: Boolean,
+    val anyKernelZipName: String? = null,
     val lkmSelection: LkmSelection,
     val partitionSelectionIndex: Int,
     val displayPartitions: List<String>,

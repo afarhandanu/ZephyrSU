@@ -380,10 +380,18 @@ fun InstallScreen(
         }
     }
 
+    val anyKernelZipUri = (installMethod as? InstallMethod.HorizonKernel)?.uri
+    val anyKernelZipName = remember(anyKernelZipUri) {
+        anyKernelZipUri?.let {
+            it.getFileName(context) ?: it.lastPathSegment?.substringAfterLast('/')
+        }
+    }
+
     val state = InstallUiState(
         installMode = installMode,
         installMethod = installMethod,
         anyKernelAvailable = anyKernelAvailable,
+        anyKernelZipName = anyKernelZipName,
         lkmSelection = lkmSelection,
         partitionSelectionIndex = partitionSelectionIndex,
         displayPartitions = displayPartitions,
