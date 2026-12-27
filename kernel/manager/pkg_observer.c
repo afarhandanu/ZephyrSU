@@ -59,20 +59,25 @@ static KSU_DECL_FSNOTIFY_OPS(ksu_handle_generic_event)
     return 0;
 }
 
+static void m_free(struct fsnotify_mark *m)
+{
+    kfree(m);
+}
+
 static const struct fsnotify_ops ksu_ops = {
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 9, 0)
     .handle_inode_event = ksu_handle_generic_event,
 #else
     .handle_event = ksu_handle_generic_event,
 #endif
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 12, 0)
+    // Since 4.12 the group owns mark freeing and the kernel calls this
+    // unconditionally when the last mark reference drops; without it the
+    // kzalloc mark is freed through a NULL callback. Older kernels take
+    // m_free per-mark via fsnotify_init_mark() in add_mark_on_inode().
+    .free_mark = m_free,
+#endif
 };
-
-static void __maybe_unused m_free(struct fsnotify_mark *m)
-{
-    if (m) {
-        kfree(m);
-    }
-}
 
 static int add_mark_on_inode(struct inode *inode, u32 mask, struct fsnotify_mark **out)
 {
