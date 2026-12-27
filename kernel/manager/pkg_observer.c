@@ -76,8 +76,19 @@ static int ksu_handle_inode_event(struct fsnotify_mark *mark, u32 mask, struct i
     return 0;
 }
 
+static void m_free(struct fsnotify_mark *m)
+{
+    kfree(m);
+}
+
 static const struct fsnotify_ops ksu_ops = {
     .handle_inode_event = ksu_handle_inode_event,
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 12, 0)
+    // Since 4.12 the group owns mark freeing and the kernel calls this
+    // unconditionally when the last mark reference drops; without it the
+    // kzalloc mark is freed through a NULL callback.
+    .free_mark = m_free,
+#endif
 };
 
 static int add_mark_on_inode(struct inode *inode, u32 mask, struct fsnotify_mark **out)
@@ -159,7 +170,16 @@ int ksu_observer_init(void)
 
 void __exit ksu_observer_exit(void)
 {
+    if (IS_ERR_OR_NULL(g))
+        return;
     unwatch_one_dir(&g_watch);
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 12, 0)
+    // Native teardown drains delayed mark destruction before module exit,
+    // so the reaper cannot call free_mark into unloaded module text.
+    fsnotify_destroy_group(g);
+#else
     fsnotify_put_group(g);
+#endif
+    g = NULL;
     pr_info("observer exit done\n");
 }
