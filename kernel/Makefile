@@ -33,9 +33,20 @@ KSU_RUNNER_CFLAGS := $(CLANG_FLAGS) -std=gnu11 -Os -Wall \
 	-fno-asynchronous-unwind-tables -fno-unwind-tables \
 	-ffunction-sections -fdata-sections
 
+KSU_RUNNER_LDFLAGS := -static -nostdlib -e _start --gc-sections -s
+
+# GNU/Linaro ld defaults .text to 0x8000 on 32-bit ARM, which aligns down to
+# 0x0 under 64K max-page-size and fails on kernels with mmap_min_addr > 0
+# (preinit runner exec panics init). Linkers with --image-base (ld.lld)
+# already default to >= 0x10000 and reject -Ttext below image-base, so only
+# pin -Ttext for linkers without it. From BakaSU (Baka-SU/BakaSU 3bd60aa2f).
+ifneq ($(shell $(LD) --help 2>&1 | grep -q -- '--image-base' || echo no),)
+KSU_RUNNER_LDFLAGS += -Ttext=0x18000
+endif
+
 quiet_cmd_ksu_runner = RUNNER  $@
       cmd_ksu_runner = $(CC) $(KSU_RUNNER_CFLAGS) -c -o $@.o $< && \
-		$(LD) -static -nostdlib -e _start --gc-sections -s -o $@ $@.o && \
+		$(LD) $(KSU_RUNNER_LDFLAGS) -o $@ $@.o && \
 		rm -f $@.o
 
 $(obj)/preinit/runner.elf: $(KSU_KERNEL_DIR)/preinit/runner/runner.c \
