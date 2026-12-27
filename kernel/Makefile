@@ -172,6 +172,21 @@ $(info -- $(REPO_NAME)/compat: modern static_key_interface found)
 ccflags-y += -DKSU_HAS_MODERN_STATIC_KEY_INTERFACE
 endif
 
+# Anon-inode secure wrapper (infra/file_wrapper.c, from BakaSU): these APIs
+# landed in 3.13 / 4.19 / 5.12 but vendor kernels may backport them, so
+# probe the target headers instead of trusting LINUX_VERSION_CODE alone.
+ifeq ($(shell grep -wq "alloc_anon_inode" $(srctree)/include/linux/fs.h 2>/dev/null; echo $$?),0)
+ccflags-y += -DKSU_COMPAT_HAS_ALLOC_ANON_INODE
+endif
+
+ifeq ($(shell grep -wq "alloc_file_pseudo" $(srctree)/include/linux/fs.h 2>/dev/null; echo $$?),0)
+ccflags-y += -DKSU_COMPAT_HAS_ALLOC_FILE_PSEUDO
+endif
+
+ifeq ($(shell grep -q "security_inode_init_security_anon" $(srctree)/include/linux/security.h 2>/dev/null; echo $$?),0)
+ccflags-y += -DKSU_OPTIONAL_HAS_INIT_SEC_ANON
+endif
+
 # Vendor backports may change these fields independently of LINUX_VERSION_CODE.
 # Inspect the actual target source header, not the host kernel or KMI label.
 ksu_netlink_cfg := $(shell sed -n '/struct netlink_kernel_cfg {/,/^};/p' $(srctree)/include/linux/netlink.h)
