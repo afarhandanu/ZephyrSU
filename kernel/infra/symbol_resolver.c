@@ -49,7 +49,9 @@ static int (*kallsyms_on_each_match_symbol_fn)(int (*fn)(void *, unsigned long),
 static int find_kernel_symbol_exact_cb(void *data, unsigned long addr)
 {
     *(unsigned long *)data = addr;
-    return 0;
+    // Stop at the first match: a later same-name variant must not
+    // overwrite the selected address.
+    return 1;
 }
 #endif
 
