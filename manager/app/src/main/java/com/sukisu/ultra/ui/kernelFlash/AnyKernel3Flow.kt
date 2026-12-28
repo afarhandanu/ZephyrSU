@@ -74,7 +74,7 @@ fun rememberAnyKernel3State(
     val onDismissSlotDialog = {
         if (tempWasCommitted) {
             val current = installMethodState.value as? InstallMethod.HorizonKernel
-            if (current?.uri == tempKernelUri && current.slot == null) {
+            if (current?.uri == tempKernelUri && current?.slot == null) {
                 installMethodState.value = null
             }
         }
