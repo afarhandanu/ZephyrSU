@@ -707,7 +707,10 @@ pub fn is_fully_active() -> bool {
 /// stand in for a provider, and a built-in that keeps serving after being
 /// disabled for the next boot still counts while it runs.
 pub fn is_zygisk_active() -> bool {
-    is_fully_active() || active_providers().iter().any(|dir| provider_dir_running(dir))
+    is_fully_active()
+        || active_providers()
+            .iter()
+            .any(|dir| provider_dir_running(dir))
 }
 
 /// `(abi, status)` for every zygote the monitor reported, e.g. `("64", "injected")`.
