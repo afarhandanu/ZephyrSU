@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -27,13 +28,17 @@ import java.util.Date
 import java.util.Locale
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 
 @Composable
 fun KernelFlashScreen(
     kernelUri: Uri,
     selectedSlot: String? = null,
     kpmPatchEnabled: Boolean = false,
-    kpmUndoPatch: Boolean = false
+    kpmUndoPatch: Boolean = false,
+    onBackEnabledChange: (Boolean) -> Unit = {}
 ) {
     val navigator = LocalNavigator.current
     val context = LocalContext.current
@@ -60,6 +65,19 @@ fun KernelFlashScreen(
     }
 
     val flashState by horizonKernelState.state.collectAsStateWithLifecycle()
+
+    // The worker writes a shared session folder, so leaving mid-flash (swipe,
+    // back gesture/button, top-bar back) could let a second flash start over
+    // the first. Block every exit until the flash finishes or fails, like
+    // the module flash screen. Gating on completed/error (not !isFlashing)
+    // also covers the moment before the worker starts.
+    val backEnabled = flashState.isCompleted || flashState.error.isNotEmpty()
+    SideEffect { onBackEnabledChange(backEnabled) }
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = !backEnabled,
+        onBackCompleted = {},
+    )
 
     val flashComplete = stringResource(R.string.horizon_flash_complete)
 
@@ -93,10 +111,9 @@ fun KernelFlashScreen(
 
     val actions = KernelFlashActions(
         onBack = {
-            if (!horizonKernelState.state.value.isFlashing) {
-                if (flashState.isCompleted || flashState.error.isNotEmpty()) {
-                    KernelFlashStateHolder.clear()
-                }
+            val current = horizonKernelState.state.value
+            if (current.isCompleted || current.error.isNotEmpty()) {
+                KernelFlashStateHolder.clear()
                 navigator.pop()
             }
         },

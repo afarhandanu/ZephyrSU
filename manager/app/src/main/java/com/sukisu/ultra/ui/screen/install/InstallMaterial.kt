@@ -72,7 +72,6 @@ import com.sukisu.ultra.ui.component.material.SnackBarHost
 import com.sukisu.ultra.ui.component.material.TopBarBackButton
 import com.sukisu.ultra.ui.component.material.expressiveTopAppBarColors
 import com.sukisu.ultra.ui.util.LkmSelection
-import com.sukisu.ultra.ui.util.isAbDevice
 import com.sukisu.ultra.wallpaper.LocalFolkWallpaperTokens
 
 /**
@@ -87,9 +86,6 @@ internal fun InstallScreenMaterial(
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
 
-    val isAbDevice by produceState(initialValue = false) {
-        value = isAbDevice()
-    }
     val isGkiDevice by produceState(initialValue = false) {
         value = getKernelVersion().isGKI()
     }
@@ -359,7 +355,7 @@ internal fun InstallScreenMaterial(
                 SegmentedColumn(
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 13.dp),
                 ) {
-                    if (isAbDevice && method.slot != null) {
+                    if (uiState.isAbDevice == true && method.slot != null) {
                         item {
                             SegmentedListItem(
                                 onClick = { actions.onReopenSlotDialog(method) },

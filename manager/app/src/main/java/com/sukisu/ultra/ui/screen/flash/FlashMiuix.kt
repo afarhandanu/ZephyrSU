@@ -104,6 +104,7 @@ fun FlashScreenMiuix(
         topBar = {
             TopBar(
                 state.flashingStatus,
+                backEnabled = state.flashingStatus != FlashingStatus.FLASHING,
                 onBack = actions.onBack,
                 onSave = actions.onSaveLog,
                 backdrop = backdrop,
@@ -188,6 +189,7 @@ fun FlashScreenMiuix(
 @Composable
 private fun TopBar(
     status: FlashingStatus,
+    backEnabled: Boolean = true,
     onBack: () -> Unit = {},
     onSave: () -> Unit = {},
     backdrop: LayerBackdrop?,
@@ -205,7 +207,8 @@ private fun TopBar(
             color = barColor,
             navigationIcon = {
                 IconButton(
-                    onClick = onBack
+                    onClick = onBack,
+                    enabled = backEnabled
                 ) {
                     val layoutDirection = LocalLayoutDirection.current
                     Icon(
@@ -214,7 +217,9 @@ private fun TopBar(
                         },
                         imageVector = MiuixIcons.Back,
                         contentDescription = null,
-                        tint = colorScheme.onBackground
+                        // Explicit tint overrides the disabled dimming, so
+                        // fade it by hand while flashing blocks going back.
+                        tint = colorScheme.onBackground.copy(alpha = if (backEnabled) 1f else 0.38f)
                     )
                 }
             },

@@ -80,7 +80,10 @@ fun KernelFlashMaterial(
                     )
                 },
                 navigationIcon = {
-                    TopBarBackButton(onClick = actions.onBack)
+                    TopBarBackButton(
+                        onClick = actions.onBack,
+                        enabled = state.isCompleted || state.error.isNotEmpty(),
+                    )
                 },
                 actions = {
                     IconButton(

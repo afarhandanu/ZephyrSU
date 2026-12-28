@@ -98,7 +98,10 @@ fun FlashScreenMaterial(
                 },
                 colors = expressiveTopAppBarColors(),
                 navigationIcon = {
-                    TopBarBackButton(onClick = actions.onBack)
+                    TopBarBackButton(
+                        onClick = actions.onBack,
+                        enabled = state.flashingStatus != FlashingStatus.FLASHING,
+                    )
                 },
                 actions = {
                     IconButton(onClick = actions.onSaveLog) {
