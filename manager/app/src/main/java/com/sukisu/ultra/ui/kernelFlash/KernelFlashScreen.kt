@@ -3,6 +3,7 @@ package com.sukisu.ultra.ui.kernelFlash
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,9 +16,11 @@ import androidx.compose.ui.platform.LocalResources
 import com.sukisu.ultra.R
 import com.sukisu.ultra.ui.LocalUiMode
 import com.sukisu.ultra.ui.UiMode
+import com.sukisu.ultra.ui.kernelFlash.state.FlashState
 import com.sukisu.ultra.ui.kernelFlash.state.HorizonKernelState
 import com.sukisu.ultra.ui.kernelFlash.state.HorizonKernelWorker
 import com.sukisu.ultra.ui.navigation3.LocalNavigator
+import com.sukisu.ultra.ui.navigation3.Route
 import com.sukisu.ultra.ui.util.DownloadDestination
 import com.sukisu.ultra.ui.util.reboot
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +31,7 @@ import java.util.Date
 import java.util.Locale
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -46,6 +50,12 @@ fun KernelFlashScreen(
     val scope = rememberCoroutineScope()
     var rebootInProgress by remember { mutableStateOf(false) }
 
+    // Saved-state mirror of the session: if the process died in the
+    // background, the restored screen shows the result instead of flashing
+    // the kernel again. See KernelFlashViewModel.
+    val viewModel = viewModel<KernelFlashViewModel>()
+    val fingerprint = "$kernelUri|$selectedSlot|$kpmPatchEnabled|$kpmUndoPatch"
+
     val horizonKernelState = remember(kernelUri, selectedSlot, kpmPatchEnabled, kpmUndoPatch) {
         if (KernelFlashStateHolder.currentState != null &&
             KernelFlashStateHolder.currentUri == kernelUri &&
@@ -54,7 +64,7 @@ fun KernelFlashScreen(
             KernelFlashStateHolder.currentKpmUndoPatch == kpmUndoPatch) {
             KernelFlashStateHolder.currentState!!
         } else {
-            HorizonKernelState().also {
+            HorizonKernelState(viewModel.restoredState(fingerprint) ?: FlashState()).also {
                 KernelFlashStateHolder.currentState = it
                 KernelFlashStateHolder.currentUri = kernelUri
                 KernelFlashStateHolder.currentSlot = selectedSlot
@@ -92,8 +102,37 @@ fun KernelFlashScreen(
         }
     }
 
+    // Mirror the session into saved state as it runs, so a process death in
+    // the background restores the result instead of re-flashing.
+    LaunchedEffect(fingerprint, flashState) {
+        viewModel.persist(fingerprint, flashState)
+    }
+
+    // Deliberately leaving (entry gone from the back stack: back gesture,
+    // swipe-dismiss, top-bar back) ends the session, so re-entering the same
+    // zip flashes again; the top-bar onBack alone used to clear the holder,
+    // so a gesture-back left the finished state behind and blocked a
+    // deliberate re-flash. Rotation/recreation and being covered keep the
+    // entry on the stack. A still-running flash is never cleared: the
+    // worker writes a shared session folder.
+    DisposableEffect(horizonKernelState, fingerprint) {
+        onDispose {
+            val route = Route.KernelFlash(kernelUri, selectedSlot, kpmPatchEnabled, kpmUndoPatch)
+            val current = horizonKernelState.state.value
+            if (navigator.backStack.none { it == route } &&
+                (current.isCompleted || current.error.isNotEmpty())
+            ) {
+                if (KernelFlashStateHolder.currentState === horizonKernelState) {
+                    KernelFlashStateHolder.clear()
+                }
+                viewModel.leave()
+            }
+        }
+    }
+
     LaunchedEffect(horizonKernelState) {
         if (horizonKernelState.tryStartFlashing()) {
+            viewModel.markStarted(fingerprint)
             try {
                 HorizonKernelWorker(
                     context = context.applicationContext,
@@ -114,6 +153,7 @@ fun KernelFlashScreen(
             val current = horizonKernelState.state.value
             if (current.isCompleted || current.error.isNotEmpty()) {
                 KernelFlashStateHolder.clear()
+                viewModel.leave()
                 navigator.pop()
             }
         },

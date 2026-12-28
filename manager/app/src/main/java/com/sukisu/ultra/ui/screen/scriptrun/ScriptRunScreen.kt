@@ -2,7 +2,6 @@ package com.sukisu.ultra.ui.screen.scriptrun
 
 import android.content.Context
 import android.widget.Toast
-import androidx.activity.compose.LocalActivity
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -68,10 +67,16 @@ fun ScriptRunScreen(arg: ScriptRunArg, onBackEnabledChange: (Boolean) -> Unit) {
         isBackEnabled = running,
         onBackCompleted = {},
     )
-    // ViewModels here live as long as the activity: free the extraction when the page goes away.
-    val activity = LocalActivity.current
-    DisposableEffect(viewModel) {
-        onDispose { if (activity?.isChangingConfigurations != true) viewModel.leave() }
+    // ViewModels here live as long as the activity: free the extraction when
+    // the page deliberately goes away (entry gone from the back stack).
+    // Rotation/recreation and being covered keep the entry on the stack, so
+    // returning from recents keeps the session instead of resetting it.
+    DisposableEffect(viewModel, arg) {
+        onDispose {
+            if (navigator.backStack.none { it == Route.ScriptRun(arg) }) {
+                viewModel.leave()
+            }
+        }
     }
 
     if (state.phase == ScriptRunPhase.RUNNING || state.phase == ScriptRunPhase.FINISHED) {

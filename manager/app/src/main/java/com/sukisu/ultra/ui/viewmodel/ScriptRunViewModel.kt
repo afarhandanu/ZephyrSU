@@ -37,6 +37,7 @@ class ScriptRunViewModel : ViewModel() {
     val logContent = StringBuilder()
 
     private var visit: String? = null
+    private var loadedArg: ScriptRunArg? = null
     private var prepareJob: Job? = null
 
     
@@ -48,8 +49,21 @@ class ScriptRunViewModel : ViewModel() {
      * finished run stays on screen after a rotation but a new visit starts over).
      */
     fun load(arg: ScriptRunArg, visit: String) {
-        if (this.visit == visit || _state.value.phase == ScriptRunPhase.RUNNING) return
+        if (this.visit == visit) return
+        // A recreation that lost the saveable visit token (returning from
+        // recents after the activity was recreated) remints it for the same
+        // page: adopt the new token and keep the running/finished session
+        // instead of resetting to the form. A deliberate re-entry goes
+        // through leave() first, which clears this. The script itself only
+        // ever runs from the confirm dialog, so it cannot re-run on return.
+        if (_state.value.phase == ScriptRunPhase.RUNNING ||
+            (_state.value.phase == ScriptRunPhase.FINISHED && loadedArg == arg)
+        ) {
+            this.visit = visit
+            return
+        }
         this.visit = visit
+        loadedArg = arg
         synchronized(logContent) { logContent.setLength(0) }
         _state.value = ScriptRunUiState(displayName = arg.displayName, offerInstall = arg.offerInstall)
         releaseExtraction()
@@ -152,6 +166,7 @@ class ScriptRunViewModel : ViewModel() {
         if (_state.value.phase == ScriptRunPhase.RUNNING) return
         releaseExtraction()
         visit = null
+        loadedArg = null
         _state.value = ScriptRunUiState()
     }
 

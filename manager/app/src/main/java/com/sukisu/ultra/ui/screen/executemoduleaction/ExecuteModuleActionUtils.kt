@@ -24,6 +24,7 @@ import java.util.Locale
 fun ExecuteModuleActionEffect(
     moduleId: String,
     text: String,
+    isComplete: Boolean,
     logContent: StringBuilder,
     fromShortcut: Boolean,
     onTextUpdate: (String) -> Unit,
@@ -36,7 +37,9 @@ fun ExecuteModuleActionEffect(
     val moduleActionSuccess = stringResource(R.string.module_action_success)
 
     LaunchedEffect(Unit) {
-        if (text.isNotEmpty()) {
+        // isComplete matters for actions that printed nothing: text alone
+        // would let a recreation (returning from recents) run them again.
+        if (text.isNotEmpty() || isComplete) {
             return@LaunchedEffect
         }
         val repo = ModuleRepositoryImpl()

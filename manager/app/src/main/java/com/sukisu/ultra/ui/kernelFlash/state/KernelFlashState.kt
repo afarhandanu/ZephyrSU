@@ -35,8 +35,8 @@ data class FlashState(
     val error: String = ""
 )
 
-class HorizonKernelState {
-    private val _state = MutableStateFlow(FlashState())
+class HorizonKernelState(initialState: FlashState = FlashState()) {
+    private val _state = MutableStateFlow(initialState)
     val state: StateFlow<FlashState> = _state.asStateFlow()
 
     fun updateProgress(progress: Float) {
