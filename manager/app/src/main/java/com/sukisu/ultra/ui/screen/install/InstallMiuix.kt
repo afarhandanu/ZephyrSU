@@ -68,7 +68,6 @@ import com.sukisu.ultra.ui.theme.backgroundAwareColor
 import com.sukisu.ultra.ui.util.BlurredBar
 import com.sukisu.ultra.ui.util.LkmSelection
 import com.sukisu.ultra.ui.util.rememberBlurBackdrop
-import com.sukisu.ultra.ui.util.isAbDevice
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -118,9 +117,6 @@ internal fun InstallScreenMiuix(
     val blurActive = backdrop != null
     val hasCustomBackground = LocalBackgroundImagePath.current.isNotEmpty()
     val barColor = if (blurActive || hasCustomBackground) Color.Transparent else colorScheme.surface
-    val isAbDevice by produceState(initialValue = false) {
-        value = isAbDevice()
-    }
     val isGkiDevice by produceState(initialValue = false) {
         value = getKernelVersion().isGKI()
     }
@@ -458,7 +454,7 @@ internal fun InstallScreenMiuix(
 
                     // AnyKernel3 刷写
                     (uiState.installMethod as? InstallMethod.HorizonKernel)?.let { method ->
-                        if (isAbDevice && method.slot != null) {
+                        if (uiState.isAbDevice == true && method.slot != null) {
                             AppCard(
                                 modifier = Modifier
                                     .fillMaxWidth()

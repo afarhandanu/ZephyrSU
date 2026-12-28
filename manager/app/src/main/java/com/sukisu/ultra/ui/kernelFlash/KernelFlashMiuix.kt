@@ -93,9 +93,11 @@ fun KernelFlashMiuix(
                     ),
                     color = barColor,
                     navigationIcon = {
+                        val backEnabled = state.isCompleted || state.error.isNotEmpty()
                         IconButton(
                             modifier = Modifier.padding(start = 16.dp),
-                            onClick = actions.onBack
+                            onClick = actions.onBack,
+                            enabled = backEnabled
                         ) {
                             val layoutDirection = LocalLayoutDirection.current
                             Icon(
@@ -104,7 +106,9 @@ fun KernelFlashMiuix(
                                 },
                                 imageVector = MiuixIcons.Back,
                                 contentDescription = null,
-                                tint = colorScheme.onBackground
+                                // Explicit tint overrides the disabled dimming, so
+                                // fade it by hand while flashing blocks going back.
+                                tint = colorScheme.onBackground.copy(alpha = if (backEnabled) 1f else 0.38f)
                             )
                         }
                     },

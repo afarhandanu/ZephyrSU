@@ -446,9 +446,13 @@ class MainActivity : FragmentActivity() {
                     var flashBackEnabled by remember(flashRoute) { mutableStateOf(false) }
                     val scriptRunRoute = navigator.current() as? Route.ScriptRun
                     var scriptRunBackEnabled by remember(scriptRunRoute) { mutableStateOf(true) }
+                    val kernelFlashRoute = navigator.current() as? Route.KernelFlash
+                    var kernelFlashBackEnabled by remember(kernelFlashRoute) { mutableStateOf(false) }
                     // Read here, not inside the NavDisplay builder: NavDisplay only rebuilds its entries
                     // (and their swipeDismiss) when the builder lambda changes, so it must capture the value.
+                    val flashSwipeDismiss = if (flashBackEnabled) swipeDismiss else NavSwipeDirection.None
                     val scriptRunSwipeDismiss = if (scriptRunBackEnabled) swipeDismiss else NavSwipeDirection.None
+                    val kernelFlashSwipeDismiss = if (kernelFlashBackEnabled) swipeDismiss else NavSwipeDirection.None
                     val mainScreenEntry = @Composable {
                         MainScreen(
                             initialPage = selectedMainPage,
@@ -543,7 +547,7 @@ class MainActivity : FragmentActivity() {
                             entry<Route.ApiMarketplace>(swipeDismiss = swipeDismiss) { ApiMarketplaceScreen() }
                             entry<Route.ModuleRepoDetail>(swipeDismiss = swipeDismiss) { key -> ModuleRepoDetailScreen(key.module) }
                             entry<Route.Install>(swipeDismiss = swipeDismiss) { key -> InstallScreen(preselectedKernelUri = key.preselectedKernelUri) }
-                            entry<Route.Flash>(swipeDismiss = if (flashBackEnabled) swipeDismiss else NavSwipeDirection.None) { key ->
+                            entry<Route.Flash>(swipeDismiss = flashSwipeDismiss) { key ->
                                 FlashScreen(
                                     key.flashIt,
                                     onBackEnabledChange = { enabled ->
@@ -569,12 +573,15 @@ class MainActivity : FragmentActivity() {
                             entry<Route.SuperUser>(swipeDismiss = swipeDismiss) { mainScreenEntry() }
                             entry<Route.Module>(swipeDismiss = swipeDismiss) { mainScreenEntry() }
                             entry<Route.Settings>(swipeDismiss = swipeDismiss) { mainScreenEntry() }
-                            entry<Route.KernelFlash>(swipeDismiss = swipeDismiss)  { key ->
+                            entry<Route.KernelFlash>(swipeDismiss = kernelFlashSwipeDismiss)  { key ->
                                     KernelFlashScreen(
                                         key.kernelUri,
                                         key.selectedSlot,
                                         key.kpmPatchEnabled,
-                                        key.kpmUndoPatch
+                                        key.kpmUndoPatch,
+                                        onBackEnabledChange = { enabled ->
+                                            if (navigator.current() == key) kernelFlashBackEnabled = enabled
+                                        },
                                     )
                                 }
                                 entry<Route.Kpm>(swipeDismiss = swipeDismiss)  { KpmScreen() }

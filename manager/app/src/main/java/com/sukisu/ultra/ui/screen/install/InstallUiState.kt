@@ -36,6 +36,9 @@ internal data class InstallUiState(
     val blockModulesEnabled: Boolean,
     val blockModules: String,
     val blockModulesValid: Boolean,
+    // Null while AB detection is still running; slot choice must not be
+    // skipped just because detection has not landed yet.
+    val isAbDevice: Boolean? = null,
     val spoofEnabled: Boolean = false,
     val spoofRelease: String,
     val spoofVersion: String,
@@ -48,7 +51,12 @@ internal data class InstallUiState(
             // probed) would make Next a dead button, or worse, fall through
             // to direct install. Gate on the payload being present.
             is InstallMethod.SelectFile -> blockModulesValid && method.uri != null
-            is InstallMethod.HorizonKernel -> blockModulesValid && method.uri != null
+            is InstallMethod.HorizonKernel ->
+                blockModulesValid && method.uri != null &&
+                    // On an AB device (or while that is still unknown) a
+                    // kernel zip without a chosen slot must not flash the
+                    // active slot by default.
+                    (isAbDevice == false || method.slot != null)
             is InstallMethod.DownloadFile ->
                 blockModulesValid && method.url != null && method.partition != null
             else -> blockModulesValid

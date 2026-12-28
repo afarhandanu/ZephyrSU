@@ -142,7 +142,9 @@ fun InstallScreen(
     val partitions by produceState(initialValue = emptyList()) { value = getAvailablePartitions() }
     val defaultPartition by produceState(initialValue = "") { value = getDefaultPartition() }
     val rootAvailable by produceState(initialValue = false) { value = rootAvailable() }
-    val isAbDevice by produceState(initialValue = false) { value = isAbDevice() }
+    // Null until the root-shell AB probe lands; unknown must not be read as
+    // non-AB or slot choice can be skipped permanently (see AnyKernel3Flow).
+    val isAbDevice by produceState<Boolean?>(initialValue = null) { value = isAbDevice() }
     val isGkiDevice by produceState(initialValue = false) { value = getKernelVersion().isGKI() }
 
     val selectFileTip = stringResource(id = R.string.select_file_tip, defaultPartition)
@@ -160,7 +162,7 @@ fun InstallScreen(
                 add(InstallMethod.DownloadFile(summary = downloadFileMsg))
                 if (rootAvailable) {
                     add(InstallMethod.DirectInstall)
-                    if (isAbDevice) add(InstallMethod.DirectInstallToInactiveSlot)
+                    if (isAbDevice == true) add(InstallMethod.DirectInstallToInactiveSlot)
                 }
             }
             if (rootAvailable) {
@@ -181,7 +183,7 @@ fun InstallScreen(
         isAbDevice = isAbDevice
     )
 
-    val showSlotSelectionDialog = anyKernel3State.showSlotSelectionDialog && isAbDevice
+    val showSlotSelectionDialog = anyKernel3State.showSlotSelectionDialog && isAbDevice == true
 
     // 槽位选择对话框
     if (showSlotSelectionDialog) {
@@ -239,6 +241,11 @@ fun InstallScreen(
             }
             when (method) {
                 is InstallMethod.HorizonKernel -> {
+                    if (isAbDevice == true && method.slot == null) {
+                        // Never silently flash the active slot: ask again.
+                        anyKernel3State.onReopenSlotDialog(method)
+                        return@let
+                    }
                     method.uri?.let { uri ->
                         navigator.push(
                             Route.KernelFlash(
@@ -367,10 +374,14 @@ fun InstallScreen(
             else -> null
         }
         option?.let { opt ->
-            installMethod = opt
-            // 对于 HorizonKernel，需要触发 AnyKernel3 流程（槽位选择和 KPM 修补）
             if (opt is InstallMethod.HorizonKernel) {
+                // Do not commit the zip yet: AnyKernel3Flow holds it until a
+                // slot is chosen, so cancelling the slot dialog aborts the
+                // selection instead of leaving a slot-less zip Next flashes
+                // to the active slot.
                 anyKernel3State.onHorizonKernelSelected(opt)
+            } else {
+                installMethod = opt
             }
         }
     }
@@ -420,6 +431,7 @@ fun InstallScreen(
         blockModulesEnabled = blockModulesEnabled,
         blockModules = blockModules,
         blockModulesValid = isBlockModulesValid(effectiveBlockModules),
+        isAbDevice = isAbDevice,
         spoofEnabled = spoofEnabled,
         spoofRelease = spoofRelease,
         spoofVersion = spoofVersion,
