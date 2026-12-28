@@ -883,7 +883,18 @@ pub fn is_provider_id(module_id: &str) -> bool {
     let id = module_id.to_ascii_lowercase();
     matches!(
         id.as_str(),
-        "zygisksu" | "rezygisk" | "nyazygisk" | "neozygisk" | "yukizygisk" | "yukisu"
+        "zygisksu"
+            | "rezygisk"
+            | "nyazygisk"
+            | "neozygisk"
+            | "yukizygisk"
+            | "yukisu"
+            | "nekozygisk"
+            | "zloader_core"
+            | "zygisknext"
+            | "shirokozygisk"
+            | "onyxzygisk"
+            | "brezygisk"
     )
 }
 
