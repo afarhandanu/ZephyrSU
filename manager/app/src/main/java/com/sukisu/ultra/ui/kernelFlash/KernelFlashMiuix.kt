@@ -39,6 +39,7 @@ import com.sukisu.ultra.ui.component.miuix.AppCard
 import com.sukisu.ultra.ui.component.miuix.AppScaffold
 import com.sukisu.ultra.ui.kernelFlash.state.FlashState
 import com.sukisu.ultra.ui.theme.LocalBackgroundImagePath
+import com.sukisu.ultra.ui.theme.backgroundAwareColor
 import com.sukisu.ultra.ui.theme.LocalEnableBlur
 import com.sukisu.ultra.ui.util.BlurredBar
 import com.sukisu.ultra.ui.util.rememberBlurBackdrop
@@ -145,17 +146,15 @@ fun KernelFlashMiuix(
                 .scrollEndHaptic(),
         ) {
             FlashProgressIndicatorMiuix(state, kpmPatchEnabled, kpmUndoPatch)
-            // Kernel log card at 50% so the background behind shows through.
-            // PR #49 only did this for the module flash screen (LogConsole); this
-            // separate kernel screen was still fully opaque, which is why the log
-            // stayed black on kernel/AnyKernel3 installs.
+            // Kernel log card follows the card opacity setting, like the
+            // module flash screen (LogConsole) and the other cards.
             AppCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
                     .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                 colors = CardDefaults.defaultColors(
-                    color = colorScheme.surfaceContainer.copy(alpha = 0.5f),
+                    color = backgroundAwareColor(colorScheme.surfaceContainer),
                     contentColor = colorScheme.onSurfaceContainer,
                 ),
             ) {
