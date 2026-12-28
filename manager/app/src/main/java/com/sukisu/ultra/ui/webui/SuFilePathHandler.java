@@ -207,6 +207,22 @@ public final class SuFilePathHandler implements WebViewAssetLoader.PathHandler {
                     new ByteArrayInputStream(css.getBytes(StandardCharsets.UTF_8))
             );
         }
+        if ("internal/eruda.min.js".equals(path)) {
+            // Debug console asset (eruda, MIT, liriliri/eruda). Served only
+            // while WebView debugging is enabled, matching the injection in
+            // WebViewHelper, so a normal WebUI cannot load it by guessing
+            // the internal path. With debugging off this falls through to
+            // the module's own files like any other path.
+            SharedPreferences prefs = mContext.getSharedPreferences("settings", Context.MODE_PRIVATE);
+            if (prefs.getBoolean("enable_web_debugging", false)) {
+                try {
+                    InputStream is = mContext.getAssets().open("eruda.min.js");
+                    return new WebResourceResponse("application/javascript", "UTF-8", is);
+                } catch (IOException e) {
+                    Log.e(TAG, "Error loading eruda.min.js", e);
+                }
+            }
+        }
         try {
             File file = getCanonicalFileIfChild(mDirectory, path);
             if (file != null) {
