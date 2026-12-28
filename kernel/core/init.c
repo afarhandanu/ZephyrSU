@@ -1,6 +1,7 @@
 #include <linux/export.h>
 #include <linux/fs.h>
 #include <linux/kobject.h>
+#include <linux/sysfs.h>
 #include <linux/module.h>
 #include <linux/rcupdate.h>
 #include <linux/sched.h>
@@ -238,6 +239,49 @@ int __init kernelsu_init(void)
     return 0;
 }
 
+#if defined(MODULE) && !defined(CONFIG_KSU_DEBUG)
+// kernelsu_init() removes THIS_MODULE from sysfs via kobject_del() on
+// non-DEBUG LKM builds. Restore the kobject (and empty sections/parameters
+// groups) on unload so mod_sysfs_teardown() does not NULL-dereference
+// kobj->sd in remove_sect_attrs().
+static void ksu_restore_module_sysfs(void)
+{
+    static struct attribute *empty_attrs[] = { NULL };
+    static const struct attribute_group sections_grp = {
+        .name = "sections",
+        .attrs = empty_attrs,
+    };
+    static const struct attribute_group params_grp = {
+        .name = "parameters",
+        .attrs = empty_attrs,
+    };
+    int ret;
+
+    if (THIS_MODULE->mkobj.kobj.state_in_sysfs)
+        return;
+
+    ret = kobject_add(&THIS_MODULE->mkobj.kobj, NULL, "%s", THIS_MODULE->name);
+    if (ret) {
+        pr_warn("failed to re-add module kobject for sysfs teardown: %d\n", ret);
+        return;
+    }
+
+    if (THIS_MODULE->mkobj.mp) {
+        ret = sysfs_create_group(&THIS_MODULE->mkobj.kobj, &params_grp);
+        if (ret)
+            pr_warn("failed to recreate module parameters sysfs group: %d\n", ret);
+    }
+
+#ifdef CONFIG_KALLSYMS
+    if (THIS_MODULE->sect_attrs) {
+        ret = sysfs_create_group(&THIS_MODULE->mkobj.kobj, &sections_grp);
+        if (ret)
+            pr_warn("failed to recreate module sections sysfs group: %d\n", ret);
+    }
+#endif
+}
+#endif
+
 void __exit kernelsu_exit(void)
 {
     ksu_netisolate_exit();
@@ -258,6 +302,13 @@ void __exit kernelsu_exit(void)
     // Wait for any in-flight RCU readers (e.g. handler traversing allow_list)
     synchronize_rcu();
 
+#ifdef MODULE
+    if (!ksu_late_loaded)
+        ksu_ksud_cancel_stop_input_work();
+#endif
+
+    ksu_file_wrapper_exit();
+
     // Phase 2: Now safe to release data structures
     ksu_observer_exit();
 
@@ -276,6 +327,10 @@ void __exit kernelsu_exit(void)
     ksu_extension_exit();
 
     put_cred(ksu_cred);
+
+#if defined(MODULE) && !defined(CONFIG_KSU_DEBUG)
+    ksu_restore_module_sysfs();
+#endif
 }
 
 #if NEED_OWN_STACKPROTECTOR

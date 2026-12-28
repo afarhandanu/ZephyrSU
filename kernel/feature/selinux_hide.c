@@ -719,9 +719,28 @@ void __exit ksu_selinux_hide_exit()
     }
     mutex_unlock(&selinux_hide_mutex);
     ksu_unregister_feature_handler(KSU_FEATURE_SELINUX_HIDE);
+#ifdef MODULE
+    // hook_selinux_status_open() runs at init even if the feature was never
+    // enabled, and ksu_selinux_hide_disable() above only unhooks it when
+    // running. Always restore sel_handle_status_ops->open on unload so it
+    // cannot call into freed module text.
+    ksu_selinux_hide_enabled = false;
+    if (sel_open_handle_status_slot && orig_sel_open_handle_status) {
+        int ret = ksu_patch_text(sel_open_handle_status_slot, &orig_sel_open_handle_status,
+                                 sizeof(orig_sel_open_handle_status), KSU_PATCH_TEXT_FLUSH_DCACHE);
+        orig_sel_open_handle_status = NULL;
+        if (ret) {
+            pr_err("selinux_hide: exit: patch_text sel_open_handle_status err: %d\n", ret);
+        }
+    }
+    static_key_disable(&fake_status_initialize_key.key);
+    synchronize_rcu();
+#endif
     mutex_lock(&selinux_state.status_lock);
-    if (fake_status)
-        __free_page(fake_status);
+    // Intentionally do NOT free fake_status: my_sel_open_handle_status()
+    // stores it in filp->private_data without taking a page refcount (and
+    // sel_mmap_handle_status() maps it into userspace via remap_pfn_range).
+    // Any surviving fd or mapping would UAF if the page were freed on unload.
     fake_status = NULL;
     mutex_unlock(&selinux_state.status_lock);
 }
