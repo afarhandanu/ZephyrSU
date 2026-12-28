@@ -42,7 +42,7 @@ import com.sukisu.ultra.ui.component.miuix.LogConsole
 import com.sukisu.ultra.ui.component.KeyEventBlocker
 import com.sukisu.ultra.ui.component.LogAutoScrollEffect
 import com.sukisu.ultra.ui.theme.LocalBackgroundImagePath
-import com.sukisu.ultra.ui.theme.backgroundAwareColor
+import com.sukisu.ultra.ui.theme.LocalCardBackgroundAlpha
 import com.sukisu.ultra.ui.theme.LocalEnableBlur
 import com.sukisu.ultra.ui.theme.MiuixSkinMaterialTheme
 import com.sukisu.ultra.ui.util.BlurredBar
@@ -164,11 +164,16 @@ fun FlashScreenMiuix(
             ) {
                 LogAutoScrollEffect(scrollState, state.text)
                 Spacer(Modifier.height(innerPadding.calculateTopPadding()))
-                // Flash log card follows the card opacity setting, like the other cards.
+                // Flash log card follows the card opacity setting and stays
+                // translucent over wallpaper too, as it was before #141;
+                // backgroundAwareColor only applies alpha over a custom
+                // background, which turned this card solid on wallpaper.
                 LogConsole(
                     text = state.text,
                     colors = CardDefaults.defaultColors(
-                        color = backgroundAwareColor(colorScheme.surfaceContainer),
+                        color = colorScheme.surfaceContainer.copy(
+                            alpha = LocalCardBackgroundAlpha.current
+                        ),
                         contentColor = colorScheme.onSurfaceContainer,
                     ),
                 )
