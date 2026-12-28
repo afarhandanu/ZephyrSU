@@ -75,10 +75,7 @@ fn fill_and_send_kstat(path: &str, cmd: u32, flags: u32, op_name: &str) -> Resul
 /// bounded at two attempts total with no delay, so it cannot stall boot;
 /// the second attempt's result (success or error) is what surfaces.
 fn retry_once<T>(mut attempt: impl FnMut() -> Result<T>) -> Result<T> {
-    match attempt() {
-        Ok(value) => Ok(value),
-        Err(_) => attempt(),
-    }
+    attempt().or_else(|_| attempt())
 }
 
 // ── dynamic (auto-spoof) kstat commands ──────────────────────────────────────
