@@ -6,17 +6,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -26,33 +25,29 @@ import com.sukisu.ultra.data.repository.isSoftRebootPreferred
 import com.sukisu.ultra.ui.LocalUiMode
 import com.sukisu.ultra.ui.UiMode
 import com.sukisu.ultra.ui.navigation3.LocalNavigator
-import com.sukisu.ultra.ui.util.ModulePreflash
-import com.sukisu.ultra.ui.util.ModulePreflashResult
 import com.sukisu.ultra.ui.util.isModulePreflashEnabled
 import com.sukisu.ultra.ui.util.reboot
+import java.util.UUID
 
 @Composable
 fun FlashScreen(flashIt: FlashIt, onBackEnabledChange: (Boolean) -> Unit) {
     val navigator = LocalNavigator.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var text by rememberSaveable { mutableStateOf("") }
-    val logContent = remember { StringBuilder() }
-    var showRebootAction by rememberSaveable { mutableStateOf(false) }
-    var flashingStatus by rememberSaveable { mutableStateOf(FlashingStatus.FLASHING) }
-    var actionInProgress by rememberSaveable { mutableStateOf(false) }
+    // The flash session (execution, log, status, gates) lives in the ViewModel so
+    // rotation neither cancels it nor starts it a second time. The saveable visit
+    // token identifies this navigation entry across configuration changes; a new
+    // entry gets a new token and flashes again. See FlashViewModel.
+    val viewModel = viewModel<FlashViewModel>()
+    val session by viewModel.state.collectAsStateWithLifecycle()
+    val visit = rememberSaveable { UUID.randomUUID().toString() }
     val needJailbreakWarning = (flashIt is FlashIt.FlashBoot || flashIt is FlashIt.FlashBootImg) && Natives.isLateLoadMode
     // Soft reboot keeps the jailbreak and still applies modules
     val softReboot = flashIt is FlashIt.FlashModules && isSoftRebootPreferred()
     val needModulePreflash = remember(flashIt) { flashIt is FlashIt.FlashModules && isModulePreflashEnabled(context) }
-    var preflashConfirmed by rememberSaveable { mutableStateOf(!needModulePreflash) }
-    var preflashResults by rememberSaveable { mutableStateOf<List<ModulePreflashResult>>(emptyList()) }
-    var isPreflashInspecting by rememberSaveable { mutableStateOf(needModulePreflash && !preflashConfirmed) }
-    var preflashError by rememberSaveable { mutableStateOf(false) }
-    var flashingEnabled by rememberSaveable { mutableStateOf(!needJailbreakWarning && preflashConfirmed) }
     val uiMode = LocalUiMode.current
     val snackbarHost = remember { SnackbarHostState() }
-    val backEnabled = flashingStatus != FlashingStatus.FLASHING
+    val backEnabled = session.flashingStatus != FlashingStatus.FLASHING
 
     SideEffect { onBackEnabledChange(backEnabled) }
     NavigationBackHandler(
@@ -71,57 +66,33 @@ fun FlashScreen(flashIt: FlashIt, onBackEnabledChange: (Boolean) -> Unit) {
         }
     }
 
-    LaunchedEffect(flashIt) {
-        if (flashIt is FlashIt.FlashModules && needModulePreflash && !preflashConfirmed && preflashResults.isEmpty() && !preflashError) {
-            isPreflashInspecting = true
-            try {
-                val list = withContext(Dispatchers.IO) {
-                    flashIt.uris.map { uri -> ModulePreflash.inspectModuleZip(context, uri) }
-                }
-                if (list.isEmpty()) {
-                    preflashError = true
-                } else {
-                    preflashResults = list
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                android.util.Log.e("FlashScreen", "Module preflash failed", e)
-                preflashError = true
-            } finally {
-                isPreflashInspecting = false
-            }
-        }
+    LaunchedEffect(flashIt, visit) {
+        viewModel.start(
+            flashIt = flashIt,
+            visit = visit,
+            needJailbreakWarning = needJailbreakWarning,
+            needModulePreflash = needModulePreflash,
+            context = context,
+        )
     }
 
-    FlashEffect(
-        flashIt = flashIt,
-        text = text,
-        logContent = logContent,
-        onTextUpdate = { text = it },
-        onShowRebootChange = { showRebootAction = it },
-        onFlashingStatusChange = { flashingStatus = it },
-        enabled = flashingEnabled,
-    )
-
     val state = FlashUiState(
-        text = text,
-        showRebootAction = showRebootAction,
-        flashingStatus = flashingStatus,
-        showJailbreakWarning = needJailbreakWarning && !flashingEnabled,
+        text = session.text,
+        showRebootAction = session.showRebootAction,
+        flashingStatus = session.flashingStatus,
+        showJailbreakWarning = session.jailbreakWarningPending,
         rebootLabelRes = if (softReboot) R.string.reboot_soft else R.string.reboot,
-        actionInProgress = actionInProgress,
-        showPreflashDialog = needModulePreflash && !preflashConfirmed,
-        preflashResults = preflashResults,
-        isPreflashInspecting = isPreflashInspecting,
-        preflashError = preflashError,
+        actionInProgress = session.actionInProgress,
+        showPreflashDialog = session.preflashPending,
+        preflashResults = session.preflashResults,
+        isPreflashInspecting = session.isPreflashInspecting,
+        preflashError = session.preflashError,
     )
     val actions = FlashScreenActions(
         onBack = dropUnlessResumed { if (backEnabled) navigator.pop() },
-        onSaveLog = saveLog(logContent, scope) { showMessage(it) },
+        onSaveLog = saveLog(viewModel::logSnapshot, scope) { showMessage(it) },
         onReboot = {
-            if (!actionInProgress) {
-                actionInProgress = true
+            if (viewModel.tryMarkActionInProgress()) {
                 scope.launch {
                     withContext(Dispatchers.IO) {
                         reboot(if (softReboot) "soft_reboot" else "")
@@ -130,12 +101,9 @@ fun FlashScreen(flashIt: FlashIt, onBackEnabledChange: (Boolean) -> Unit) {
             }
         },
         onClose = dropUnlessResumed { navigator.pop() },
-        onConfirmJailbreakWarning = { flashingEnabled = true },
+        onConfirmJailbreakWarning = viewModel::confirmJailbreakWarning,
         onDismissJailbreakWarning = dropUnlessResumed { navigator.pop() },
-        onConfirmPreflash = {
-            preflashConfirmed = true
-            flashingEnabled = true
-        },
+        onConfirmPreflash = viewModel::confirmPreflash,
         onDismissPreflash = dropUnlessResumed { navigator.pop() },
     )
 

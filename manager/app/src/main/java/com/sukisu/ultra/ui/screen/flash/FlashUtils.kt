@@ -1,8 +1,6 @@
 package com.sukisu.ultra.ui.screen.flash
 
 import android.net.Uri
-import android.os.Handler
-import android.os.Looper
 import android.os.Parcelable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Adb
@@ -17,7 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -227,7 +225,7 @@ private fun FlashIt.overwrittenPartitions(): Set<String> = when (this) {
  * cancellation must still propagate. No-op unless the setting is enabled, so the default flash
  * path is unchanged.
  */
-private suspend fun snapshotBeforeFlash(flashIt: FlashIt, onStdout: (String) -> Unit) {
+internal suspend fun snapshotBeforeFlash(flashIt: FlashIt, onStdout: (String) -> Unit) {
     val kinds = flashIt.preliminaryBackupKinds()
     val settings = SettingsRepositoryImpl()
     if (kinds.isEmpty() || !settings.backupBeforeFlash) return
@@ -313,7 +311,7 @@ private val ZEPHYRSU_BANNER_LINES = listOf(
     "         |_|          |___/",
 )
 
-private fun replaceUpstreamBanner(log: String): String {
+internal fun replaceUpstreamBanner(log: String): String {
     val lines = log.split("\n")
     if (lines.size < UPSTREAM_BANNER_LINES.size) return log
     val out = lines.toMutableList()
@@ -333,63 +331,8 @@ private fun replaceUpstreamBanner(log: String): String {
     return out.joinToString("\n")
 }
 
-@Composable
-fun FlashEffect(
-    flashIt: FlashIt,
-    text: String,
-    logContent: StringBuilder,
-    onTextUpdate: (String) -> Unit,
-    onShowRebootChange: (Boolean) -> Unit,
-    onFlashingStatusChange: (FlashingStatus) -> Unit,
-    enabled: Boolean = true
-) {
-    LaunchedEffect(enabled) {
-        if (!enabled || text.isNotEmpty()) {
-            return@LaunchedEffect
-        }
-        var currentText = text
-        val mainHandler = Handler(Looper.getMainLooper())
-        val appendLog: (String) -> Unit = {
-            val tempText = "$it\n"
-            if (tempText.startsWith("[H[J")) { // clear command
-                currentText = tempText.substring(6)
-            } else {
-                currentText += tempText
-            }
-            mainHandler.post {
-                onTextUpdate(replaceUpstreamBanner(currentText))
-            }
-            logContent.append(it).append("\n")
-        }
-        withContext(Dispatchers.IO) {
-            // Pre-flash backup snapshot (M4.5); no-op unless the setting is enabled.
-            snapshotBeforeFlash(flashIt, onStdout = appendLog)
-            flashIt(flashIt, onStdout = appendLog, onStderr = {
-                logContent.append(it).append("\n")
-            }).apply {
-                if (code != 0) {
-                    currentText += "Error code: $code.\n $err Please save and check the log.\n"
-                    mainHandler.post {
-                        onTextUpdate(replaceUpstreamBanner(currentText))
-                    }
-                }
-                if (showReboot) {
-                    currentText += "\n\n\n"
-                    mainHandler.post {
-                        onTextUpdate(replaceUpstreamBanner(currentText))
-                        onShowRebootChange(true)
-                    }
-                }
-                mainHandler.post {
-                    onFlashingStatusChange(if (code == 0) FlashingStatus.SUCCESS else FlashingStatus.FAILED)
-                }
-            }
-        }
-    }
-}
-
 fun saveLog(
-    logContent: StringBuilder,
+    logSnapshot: () -> String,
     scope: CoroutineScope,
     showMessage: (String) -> Unit
 ): () -> Unit {
@@ -405,7 +348,7 @@ fun saveLog(
                 try {
                     destination.openOutputStream().use { stream ->
                         stream.write(
-                            replaceUpstreamBanner(logContent.toString())
+                            replaceUpstreamBanner(logSnapshot())
                                 .toByteArray(Charsets.UTF_8)
                         )
                     }
@@ -433,7 +376,7 @@ fun JailbreakFlashWarningDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    var countdown by remember { mutableIntStateOf(JAILBREAK_WARNING_COUNTDOWN) }
+    var countdown by rememberSaveable { mutableIntStateOf(JAILBREAK_WARNING_COUNTDOWN) }
 
     LaunchedEffect(Unit) {
         while (countdown > 0) {
