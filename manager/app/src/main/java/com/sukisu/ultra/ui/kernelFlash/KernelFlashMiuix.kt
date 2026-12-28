@@ -39,7 +39,7 @@ import com.sukisu.ultra.ui.component.miuix.AppCard
 import com.sukisu.ultra.ui.component.miuix.AppScaffold
 import com.sukisu.ultra.ui.kernelFlash.state.FlashState
 import com.sukisu.ultra.ui.theme.LocalBackgroundImagePath
-import com.sukisu.ultra.ui.theme.backgroundAwareColor
+import com.sukisu.ultra.ui.theme.LocalCardBackgroundAlpha
 import com.sukisu.ultra.ui.theme.LocalEnableBlur
 import com.sukisu.ultra.ui.util.BlurredBar
 import com.sukisu.ultra.ui.util.rememberBlurBackdrop
@@ -150,15 +150,19 @@ fun KernelFlashMiuix(
                 .scrollEndHaptic(),
         ) {
             FlashProgressIndicatorMiuix(state, kpmPatchEnabled, kpmUndoPatch)
-            // Kernel log card follows the card opacity setting, like the
-            // module flash screen (LogConsole) and the other cards.
+            // Kernel log card follows the card opacity setting and stays
+            // translucent over wallpaper too, as it was before #141;
+            // backgroundAwareColor only applies alpha over a custom
+            // background, which turned this card solid on wallpaper.
             AppCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
                     .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                 colors = CardDefaults.defaultColors(
-                    color = backgroundAwareColor(colorScheme.surfaceContainer),
+                    color = colorScheme.surfaceContainer.copy(
+                        alpha = LocalCardBackgroundAlpha.current
+                    ),
                     contentColor = colorScheme.onSurfaceContainer,
                 ),
             ) {

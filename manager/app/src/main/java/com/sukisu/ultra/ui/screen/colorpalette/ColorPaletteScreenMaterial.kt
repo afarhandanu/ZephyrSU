@@ -182,6 +182,7 @@ import com.sukisu.ultra.ui.util.ImageStorage
 import com.sukisu.ultra.ui.util.ThemePackageStorage
 import com.sukisu.ultra.ui.viewmodel.SettingsViewModel
 import com.sukisu.ultra.wallpaper.LocalFolkWallpaperTokens
+import com.sukisu.ultra.wallpaper.WallpaperConfig
 import androidx.compose.material3.ToggleButtonColors
 import com.sukisu.ultra.ui.component.material.expressiveToggleButtonColors
 
@@ -669,6 +670,15 @@ fun ColorPaletteScreenMaterial(
                 }
                 val hasCustomBg = state.customBackgroundUri.isNotEmpty()
                 val usingSystemWallpaper = state.useSystemWallpaper
+                // Gallery (custom) wallpaper is a third background source: it paints
+                // instead of the custom background, so the card opacity slider must
+                // stay reachable while it is active. Blur/scrim below only apply to
+                // the custom/system background layer, not the gallery layer, so
+                // those two stay gated on it.
+                val galleryWallpaperActive = WallpaperConfig.isActive
+                val showBackgroundAppearance =
+                    usingSystemWallpaper || hasCustomBg || galleryWallpaperActive
+                val showCustomBackgroundEffects = usingSystemWallpaper || hasCustomBg
 
                 SegmentedColumn(modifier = Modifier.padding(horizontal = 16.dp)) {
                     item {
@@ -802,7 +812,7 @@ fun ColorPaletteScreenMaterial(
                     }
                 }
 
-                if (usingSystemWallpaper || hasCustomBg) {
+                if (showBackgroundAppearance) {
                     AnimatedVisibility(
                         visible = true,
                         enter = expandVertically() + fadeIn(),
@@ -879,56 +889,58 @@ fun ColorPaletteScreenMaterial(
                                                 },
                                                 modifier = Modifier.fillMaxWidth(),
                                             )
-                                            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-                                            BackgroundSliderHeader(
-                                                icon = Icons.Rounded.BlurOn,
-                                                title = stringResource(id = R.string.settings_background_blur),
-                                                summary = stringResource(
-                                                    id = R.string.settings_background_blur_summary,
-                                                    blurSliderState.value.roundToInt(),
-                                                ),
-                                            )
-                                            Spacer(Modifier.height(8.dp))
-                                            CapsuleSlider(
-                                                state = blurSliderState,
-                                                onValueChangeFinished = {
-                                                    val percent = blurSliderState.value.roundToInt()
-                                                    blurSliderState.value = percent.toFloat()
-                                                    actions.onSetCustomBackgroundBlurPercent(percent)
-                                                },
-                                                modifier = Modifier.fillMaxWidth(),
-                                            )
-                                            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-                                            BackgroundSliderHeader(
-                                                icon = Icons.Rounded.Contrast,
-                                                title = stringResource(id = R.string.settings_background_scrim),
-                                                summary = stringResource(
-                                                    id = R.string.settings_background_scrim_summary,
-                                                    scrimSliderState.value.roundToInt(),
-                                                ),
-                                            )
-                                            Spacer(Modifier.height(8.dp))
-                                            CapsuleSlider(
-                                                state = scrimSliderState,
-                                                onValueChangeFinished = {
-                                                    val percent = scrimSliderState.value.roundToInt()
-                                                    scrimSliderState.value = percent.toFloat()
-                                                    actions.onSetCustomBackgroundScrimPercent(percent)
-                                                },
-                                                modifier = Modifier.fillMaxWidth(),
-                                            )
-                                            Row(modifier = Modifier.fillMaxWidth()) {
-                                                Text(
-                                                    text = stringResource(id = R.string.settings_background_scrim_darker),
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            if (showCustomBackgroundEffects) {
+                                                HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
+                                                BackgroundSliderHeader(
+                                                    icon = Icons.Rounded.BlurOn,
+                                                    title = stringResource(id = R.string.settings_background_blur),
+                                                    summary = stringResource(
+                                                        id = R.string.settings_background_blur_summary,
+                                                        blurSliderState.value.roundToInt(),
+                                                    ),
                                                 )
-                                                Spacer(modifier = Modifier.weight(1f))
-                                                Text(
-                                                    text = stringResource(id = R.string.settings_background_scrim_lighter),
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                Spacer(Modifier.height(8.dp))
+                                                CapsuleSlider(
+                                                    state = blurSliderState,
+                                                    onValueChangeFinished = {
+                                                        val percent = blurSliderState.value.roundToInt()
+                                                        blurSliderState.value = percent.toFloat()
+                                                        actions.onSetCustomBackgroundBlurPercent(percent)
+                                                    },
+                                                    modifier = Modifier.fillMaxWidth(),
                                                 )
+                                                HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
+                                                BackgroundSliderHeader(
+                                                    icon = Icons.Rounded.Contrast,
+                                                    title = stringResource(id = R.string.settings_background_scrim),
+                                                    summary = stringResource(
+                                                        id = R.string.settings_background_scrim_summary,
+                                                        scrimSliderState.value.roundToInt(),
+                                                    ),
+                                                )
+                                                Spacer(Modifier.height(8.dp))
+                                                CapsuleSlider(
+                                                    state = scrimSliderState,
+                                                    onValueChangeFinished = {
+                                                        val percent = scrimSliderState.value.roundToInt()
+                                                        scrimSliderState.value = percent.toFloat()
+                                                        actions.onSetCustomBackgroundScrimPercent(percent)
+                                                    },
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                )
+                                                Row(modifier = Modifier.fillMaxWidth()) {
+                                                    Text(
+                                                        text = stringResource(id = R.string.settings_background_scrim_darker),
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    )
+                                                    Spacer(modifier = Modifier.weight(1f))
+                                                    Text(
+                                                        text = stringResource(id = R.string.settings_background_scrim_lighter),
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    )
+                                                }
                                             }
                                         }
                                     }

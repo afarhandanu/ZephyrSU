@@ -45,6 +45,7 @@ import com.sukisu.ultra.R
 import com.sukisu.ultra.ui.component.KeyEventBlocker
 import com.sukisu.ultra.ui.component.LogAutoScrollEffect
 import com.sukisu.ultra.ui.kernelFlash.state.FlashState
+import com.sukisu.ultra.ui.theme.LocalCardBackgroundAlpha
 import com.sukisu.ultra.ui.theme.backgroundAwareColor
 
 @Composable
@@ -120,9 +121,13 @@ fun KernelFlashMaterial(
                     .weight(1f)
                     .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                 shape = MaterialTheme.shapes.large,
-                // Kernel log card follows the card opacity setting, like the
-                // module flash screen and the other cards.
-                color = backgroundAwareColor(MaterialTheme.colorScheme.surfaceContainerLowest),
+                // Kernel log card follows the card opacity setting and stays
+                // translucent over wallpaper too, as it was before #141;
+                // backgroundAwareColor only applies alpha over a custom
+                // background, which turned this card solid on wallpaper.
+                color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(
+                    alpha = LocalCardBackgroundAlpha.current
+                ),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
                 Box(modifier = Modifier.verticalScroll(scrollState)) {
