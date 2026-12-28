@@ -178,6 +178,10 @@ pub fn soft_reboot() -> Result<()> {
     if let Err(e) = crate::builtin_zygisk::cleanup_disabled() {
         warn!("cleanup builtin zygisk failed: {e}");
     }
+
+    info!("sync");
+    rustix::fs::sync();
+
     run_stage(
         "emulated-soft-reboot",
         ScriptWait::Until(Instant::now() + defs::EMULATED_SOFT_REBOOT_TIMEOUT),
