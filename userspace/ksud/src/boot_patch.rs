@@ -415,9 +415,7 @@ mod android {
         use crate::defs::ADB_DIR;
         let status = Command::new(BOOTCTL_PATH).arg("hal-info").status()?;
         if !status.success() {
-            eprintln!(
-                "Warning: bootctl hal-info failed ({status}), skipping post-OTA slot switch"
-            );
+            eprintln!("Warning: bootctl hal-info failed ({status}), skipping post-OTA slot switch");
             return Ok(());
         }
 
