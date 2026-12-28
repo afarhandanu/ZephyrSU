@@ -42,6 +42,7 @@ import com.sukisu.ultra.ui.component.miuix.AppScaffold
 import com.sukisu.ultra.ui.component.miuix.LogConsole
 import com.sukisu.ultra.ui.component.KeyEventBlocker
 import com.sukisu.ultra.ui.theme.LocalBackgroundImagePath
+import com.sukisu.ultra.ui.theme.backgroundAwareColor
 import com.sukisu.ultra.ui.theme.LocalEnableBlur
 import com.sukisu.ultra.ui.theme.MiuixSkinMaterialTheme
 import com.sukisu.ultra.ui.util.BlurredBar
@@ -164,11 +165,11 @@ fun FlashScreenMiuix(
                     scrollState.animateScrollTo(scrollState.maxValue)
                 }
                 Spacer(Modifier.height(innerPadding.calculateTopPadding()))
-                // Flash log card at 50% so the background behind shows through (was solid).
+                // Flash log card follows the card opacity setting, like the other cards.
                 LogConsole(
                     text = state.text,
                     colors = CardDefaults.defaultColors(
-                        color = colorScheme.surfaceContainer.copy(alpha = 0.5f),
+                        color = backgroundAwareColor(colorScheme.surfaceContainer),
                         contentColor = colorScheme.onSurfaceContainer,
                     ),
                 )

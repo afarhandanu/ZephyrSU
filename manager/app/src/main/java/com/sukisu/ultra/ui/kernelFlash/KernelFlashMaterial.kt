@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import com.sukisu.ultra.R
 import com.sukisu.ultra.ui.component.KeyEventBlocker
 import com.sukisu.ultra.ui.kernelFlash.state.FlashState
+import com.sukisu.ultra.ui.theme.backgroundAwareColor
 
 @Composable
 fun KernelFlashMaterial(
@@ -116,11 +117,9 @@ fun KernelFlashMaterial(
                     .weight(1f)
                     .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                 shape = MaterialTheme.shapes.large,
-                // Kernel log card at 50% so the background behind shows through.
-                // PR #49 only did this for the module flash screen; this separate
-                // kernel screen was still fully opaque, which is why the log stayed
-                // black on kernel/AnyKernel3 installs.
-                color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.5f),
+                // Kernel log card follows the card opacity setting, like the
+                // module flash screen and the other cards.
+                color = backgroundAwareColor(MaterialTheme.colorScheme.surfaceContainerLowest),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
                 Box(modifier = Modifier.verticalScroll(scrollState)) {
