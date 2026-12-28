@@ -3,6 +3,7 @@ package com.sukisu.ultra.ui.screen.flash
 import android.widget.Toast
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -25,6 +26,7 @@ import com.sukisu.ultra.data.repository.isSoftRebootPreferred
 import com.sukisu.ultra.ui.LocalUiMode
 import com.sukisu.ultra.ui.UiMode
 import com.sukisu.ultra.ui.navigation3.LocalNavigator
+import com.sukisu.ultra.ui.navigation3.Route
 import com.sukisu.ultra.ui.util.isModulePreflashEnabled
 import com.sukisu.ultra.ui.util.reboot
 import java.util.UUID
@@ -74,6 +76,18 @@ fun FlashScreen(flashIt: FlashIt, onBackEnabledChange: (Boolean) -> Unit) {
             needModulePreflash = needModulePreflash,
             context = context,
         )
+    }
+
+    // Deliberately leaving (entry gone from the back stack) ends the session,
+    // so re-entering the same zip flashes again. Rotation/recreation and
+    // being covered by another entry keep the entry on the stack, so coming
+    // back from recents still shows this session's result. See FlashViewModel.
+    DisposableEffect(viewModel, flashIt) {
+        onDispose {
+            if (navigator.backStack.none { it == Route.Flash(flashIt) }) {
+                viewModel.leave()
+            }
+        }
     }
 
     val state = FlashUiState(

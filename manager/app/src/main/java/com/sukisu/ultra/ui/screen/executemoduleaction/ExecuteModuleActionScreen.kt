@@ -59,6 +59,7 @@ fun ExecuteModuleActionScreen(moduleId: String, fromShortcut: Boolean = false) {
     ExecuteModuleActionEffect(
         moduleId = moduleId,
         text = text,
+        isComplete = isComplete,
         logContent = logContent,
         fromShortcut = fromShortcut,
         onTextUpdate = { text = it },

@@ -49,6 +49,17 @@ data class FlashSessionState(
  * [SavedStateHandle]: if the process dies mid-flash, the restored session is
  * reported as interrupted/failed instead of silently flashing a second time,
  * and a finished result is still on screen after restoration.
+ *
+ * The token alone cannot tell a deliberate re-flash from a return to the same
+ * screen: it lives in `rememberSaveable`, and a recreation that loses the
+ * entry's saveable state (process death or activity recreation while the app
+ * sat in recents behind another app) mints a fresh token for the very same
+ * visit, which used to look like a new visit and flash again. So the session
+ * also records a fingerprint of what it flashed and stays "active" until the
+ * screen is deliberately left ([leave], called when the entry leaves the
+ * back stack): a start for the same fingerprint while the session is active
+ * re-attaches to the running/finished session whatever token it carries,
+ * while back-and-re-enter goes through [leave] and flashes normally.
  */
 class FlashViewModel(
     private val savedStateHandle: SavedStateHandle,
@@ -63,8 +74,13 @@ class FlashViewModel(
     private var sessionVisit: String? = savedStateHandle[KEY_VISIT]
     private val seenVisits = mutableSetOf<String>()
     private var sessionFlashIt: FlashIt? = null
+    private var sessionFingerprint: String? = savedStateHandle[KEY_FINGERPRINT]
     private var started: Boolean = savedStateHandle[KEY_STARTED] ?: false
     private var restored: Boolean = sessionVisit != null
+
+    // True from session init until leave(): the user has not deliberately
+    // left this flash, so a same-fingerprint start is a return, not a re-flash.
+    private var sessionActive: Boolean = restored
     private var interrupted: Boolean = false
     private var flashJob: Job? = null
     private var preflashJob: Job? = null
@@ -116,27 +132,47 @@ class FlashViewModel(
         synchronized(lock) {
             if (visit in seenVisits) return
             seenVisits += visit
-            if (interrupted) {
+            // FlashIt is a sealed set of data classes/objects, so toString is
+            // a stable identity of exactly what would be flashed.
+            val fingerprint = flashIt.toString()
+            if (interrupted && (sessionFingerprint == null || fingerprint == sessionFingerprint)) {
                 // Restored after process death mid-flash: keep showing the
                 // interrupted result; a fresh visit (leave and re-enter) flashes.
                 interrupted = false
                 restored = false
+                sessionVisit = visit
+                savedStateHandle[KEY_VISIT] = visit
                 return
             }
             if (flashJob?.isActive == true) {
                 // Another visit's flash is still running; never flash concurrently.
                 return
             }
-            if (restored && sessionVisit == visit && started) {
-                // Restored finished result for this visit; keep showing it.
+            if (sessionActive && (sessionFingerprint == null || fingerprint == sessionFingerprint) &&
+                (started || !restored)
+            ) {
+                // Return to the same flash (recents, recreation, process-death
+                // restore) whose visit token was lost and reminted: keep
+                // showing the running/finished session instead of flashing
+                // again. A restored session that never got past its gates
+                // (started=false) falls through and re-runs its gates, since
+                // nothing was flashed yet.
                 restored = false
+                sessionVisit = visit
+                sessionFlashIt = flashIt
+                sessionFingerprint = fingerprint
+                savedStateHandle[KEY_VISIT] = visit
+                savedStateHandle[KEY_FINGERPRINT] = fingerprint
                 return
             }
             // New visit, or a restored visit that never got past its gates:
             // (re)initialise the session and its gates.
             restored = false
+            interrupted = false
+            sessionActive = true
             sessionVisit = visit
             sessionFlashIt = flashIt
+            sessionFingerprint = fingerprint
             started = false
             flashJob = null
             preflashJob?.cancel()
@@ -144,6 +180,7 @@ class FlashViewModel(
             rawLog.setLength(0)
             logContent.setLength(0)
             savedStateHandle[KEY_VISIT] = visit
+            savedStateHandle[KEY_FINGERPRINT] = fingerprint
             savedStateHandle[KEY_STARTED] = false
             savedStateHandle[KEY_STATUS] = FlashingStatus.FLASHING.name
             savedStateHandle[KEY_TEXT] = ""
@@ -189,6 +226,33 @@ class FlashViewModel(
     }
 
     fun logSnapshot(): String = synchronized(lock) { logContent.toString() }
+
+    /**
+     * The flash entry deliberately left the back stack (back, swipe-dismiss,
+     * replace): the next visit, even for the same zip, is a genuine re-flash.
+     * Not called for rotation/recreation or while the entry is merely covered,
+     * so returning to the screen keeps showing this session. The mirrored
+     * saved state is cleared too, so a process death after leaving cannot
+     * resurrect this result over a later deliberate flash of the same zip.
+     */
+    fun leave() {
+        synchronized(lock) {
+            if (flashJob?.isActive == true) return
+            sessionActive = false
+            restored = false
+            interrupted = false
+            sessionVisit = null
+            sessionFlashIt = null
+            sessionFingerprint = null
+            started = false
+            savedStateHandle.remove<String>(KEY_VISIT)
+            savedStateHandle.remove<String>(KEY_FINGERPRINT)
+            savedStateHandle.remove<Boolean>(KEY_STARTED)
+            savedStateHandle.remove<String>(KEY_STATUS)
+            savedStateHandle.remove<String>(KEY_TEXT)
+            savedStateHandle.remove<Boolean>(KEY_SHOW_REBOOT)
+        }
+    }
 
     private fun inspectPreflash(flashIt: FlashIt, visit: String, context: Context) {
         val modules = flashIt as? FlashIt.FlashModules ?: return
@@ -296,6 +360,7 @@ class FlashViewModel(
         const val TAG = "FlashViewModel"
         const val CLEAR_SEQUENCE = "\u001B[H\u001B[J"
         const val KEY_VISIT = "flash_visit"
+        const val KEY_FINGERPRINT = "flash_fingerprint"
         const val KEY_STARTED = "flash_started"
         const val KEY_STATUS = "flash_status"
         const val KEY_TEXT = "flash_text"
