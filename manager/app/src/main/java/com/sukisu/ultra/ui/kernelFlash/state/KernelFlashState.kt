@@ -183,6 +183,11 @@ class HorizonKernelWorker(
             if (unzipResult != 0) {
                 throw IOException(context.getString(R.string.kpm_extract_zip_failed))
             }
+            // Extraction runs as root and unzip restores the modes stored in
+            // the package, so an entry packed 0600 (e.g. luminaire.json)
+            // lands root-owned and unreadable to the app, which later reads
+            // the tree itself to unwrap/repack. Normalize read access.
+            requireCommand(true, "chmod -R a+rX ${shellQuote(extractDir)}")
 
             // 查找Image文件
             val findImageResult = try {
@@ -231,6 +236,9 @@ class HorizonKernelWorker(
                 requireCommand(true, "rm -f ${shellQuote(patched.absolutePath)} && cp ${shellQuote(imageFile)} ${shellQuote(patched.absolutePath)}")
             }
             requireCommand(true, "mv ${shellQuote(patched.absolutePath)} ${shellQuote(imageFile)}")
+            // The patched Image was produced by root; keep it app-readable
+            // for the repack below regardless of kptools' output mode.
+            requireCommand(true, "chmod a+r ${shellQuote(imageFile)}")
             if (!undoSkipped) {
                 state.addLog(context.getString(
                     if (kpmUndoPatch) R.string.kpm_undo_patch_success else R.string.kpm_patch_success
