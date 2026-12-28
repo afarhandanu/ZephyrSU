@@ -36,7 +36,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
@@ -47,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.sukisu.ultra.ui.component.modulepreflash.ModulePreflashDialog
 import com.sukisu.ultra.R
 import com.sukisu.ultra.ui.component.KeyEventBlocker
+import com.sukisu.ultra.ui.component.LogAutoScrollEffect
 import com.sukisu.ultra.ui.component.material.ExpressiveScaffold
 import com.sukisu.ultra.ui.component.material.SnackBarHost
 import com.sukisu.ultra.ui.component.material.TopBarBackButton
@@ -159,9 +159,7 @@ fun FlashScreenMaterial(
                 )
                 .verticalScroll(scrollState)
         ) {
-            LaunchedEffect(state.text) {
-                scrollState.animateScrollTo(scrollState.maxValue)
-            }
+            LogAutoScrollEffect(scrollState, state.text)
             Spacer(Modifier.height(innerPadding.calculateTopPadding()))
             Surface(
                 modifier = Modifier

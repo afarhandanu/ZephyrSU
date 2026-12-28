@@ -19,7 +19,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -35,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sukisu.ultra.R
 import com.sukisu.ultra.ui.component.KeyEventBlocker
+import com.sukisu.ultra.ui.component.LogAutoScrollEffect
 import com.sukisu.ultra.ui.component.miuix.AppCard
 import com.sukisu.ultra.ui.component.miuix.AppScaffold
 import com.sukisu.ultra.ui.kernelFlash.state.FlashState
@@ -163,9 +163,7 @@ fun KernelFlashMiuix(
                 ),
             ) {
                 Box(modifier = Modifier.verticalScroll(scrollState)) {
-                    LaunchedEffect(logText) {
-                        scrollState.animateScrollTo(scrollState.maxValue)
-                    }
+                    LogAutoScrollEffect(scrollState, logText)
                     Text(
                         modifier = Modifier.padding(16.dp),
                         text = logText,

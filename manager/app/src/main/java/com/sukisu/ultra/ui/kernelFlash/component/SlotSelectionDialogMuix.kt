@@ -24,11 +24,11 @@ import androidx.compose.ui.unit.dp
 import com.sukisu.ultra.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.window.WindowDialog
-import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.preference.CheckboxLocation
+import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
@@ -145,20 +145,15 @@ fun SlotSelectionDialogMiuix(
                 )
 
                 slotOptions.forEach { option ->
-                    ArrowPreference(
+                    // Checkbox + held-down state make the selected slot
+                    // obvious at a glance, like Material's radio button;
+                    // the old row only tinted its icon.
+                    CheckboxPreference(
                         title = option.titleText,
-                        startAction = {
-                            Icon(
-                                imageVector = option.icon,
-                                contentDescription = null,
-                                tint = if (selectedSlot == option.slot) {
-                                    colorScheme.primary
-                                } else {
-                                    colorScheme.onSurfaceVariantSummary
-                                }
-                            )
-                        },
-                        onClick = {
+                        checked = selectedSlot == option.slot,
+                        holdDownState = selectedSlot == option.slot,
+                        checkboxLocation = CheckboxLocation.End,
+                        onCheckedChange = {
                             selectedSlot = option.slot
                         },
                         insideMargin = PaddingValues(horizontal = 24.dp, vertical = 12.dp)

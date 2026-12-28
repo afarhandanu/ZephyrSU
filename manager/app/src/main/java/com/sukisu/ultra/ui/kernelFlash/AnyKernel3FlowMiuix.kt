@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Security
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -22,11 +20,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sukisu.ultra.R
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.window.WindowDialog
-import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.preference.CheckboxLocation
+import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
@@ -89,20 +87,15 @@ fun KpmPatchSelectionDialogMiuix(
                 )
 
                 options.forEach { (option, title) ->
-                    ArrowPreference(
+                    // Checkbox + held-down state make the selected option
+                    // obvious at a glance, like Material's radio button on
+                    // a highlighted surface; the old row only tinted its icon.
+                    CheckboxPreference(
                         title = title,
-                        onClick = { selectedOption = option },
-                        startAction = {
-                            Icon(
-                                imageVector = Icons.Filled.Security,
-                                contentDescription = null,
-                                tint = if (selectedOption == option) {
-                                    colorScheme.primary
-                                } else {
-                                    colorScheme.onSurfaceVariantSummary
-                                }
-                            )
-                        },
+                        checked = selectedOption == option,
+                        holdDownState = selectedOption == option,
+                        checkboxLocation = CheckboxLocation.End,
+                        onCheckedChange = { selectedOption = option },
                         insideMargin = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
                     )
                 }
