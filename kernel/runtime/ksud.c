@@ -559,7 +559,13 @@ int __maybe_unused ksu_handle_input_handle_event(unsigned int *type, unsigned in
 }
 
 static bool safe_mode_flag = false;
+static bool fastbootd_flag = false;
 #define VOLUME_PRESS_THRESHOLD_COUNT 3
+
+bool ksu_is_fastbootd_requested(void)
+{
+    return !ksu_boot_completed && fastbootd_flag;
+}
 
 bool ksu_is_safe_mode(void)
 {
@@ -609,6 +615,13 @@ static void vol_detector_event(struct input_handle *handle, unsigned int type, u
 	 * since unregging is done anyway on ksu_is_safe_mode() or on_post_fs_data() we just dont bother.
 	 *
 	 */
+    if (vol_up_cnt >= VOLUME_PRESS_THRESHOLD_COUNT) {
+        // Volume-up x3 also asks ksud for a fastbootd rescue reboot at
+        // post-fs-data; safe mode stays set so a boot that cannot reboot
+        // (no dynamic partitions, old ksud) still lands in safe mode.
+        fastbootd_flag = true;
+    }
+
     if (vol_up_cnt >= VOLUME_PRESS_THRESHOLD_COUNT || vol_down_cnt >= VOLUME_PRESS_THRESHOLD_COUNT) {
         pr_info("volume keys pressed max times, safe mode detected!\n");
         safe_mode_flag = true;
