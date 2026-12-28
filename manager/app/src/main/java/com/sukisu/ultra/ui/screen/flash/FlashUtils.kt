@@ -1,7 +1,6 @@
 package com.sukisu.ultra.ui.screen.flash
 
 import android.net.Uri
-import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.os.Parcelable
@@ -37,6 +36,7 @@ import com.sukisu.ultra.data.backup.source.ModuleInstaller
 import com.sukisu.ultra.data.repository.SettingsRepositoryImpl
 import com.sukisu.ultra.data.repository.isAutoDeleteModuleZipEnabled
 import com.sukisu.ultra.ksuApp
+import com.sukisu.ultra.ui.util.DownloadDestination
 import com.sukisu.ultra.ui.util.FlashResult
 import com.sukisu.ultra.ui.util.LkmSelection
 import com.sukisu.ultra.ui.util.downloadBoot
@@ -394,15 +394,34 @@ fun saveLog(
     showMessage: (String) -> Unit
 ): () -> Unit {
     return {
-        scope.launch {
+        scope.launch(Dispatchers.IO) {
             val format = SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", Locale.getDefault())
             val date = format.format(Date())
-            val file = File(
-                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                "ZephyrSU_install_log_${date}.log"
-            )
-            file.writeText(replaceUpstreamBanner(logContent.toString()))
-            showMessage("Log saved to ${file.absolutePath}")
+            // Scoped storage blocks direct File writes to public Downloads;
+            // use the MediaStore helper like the kernel flash screen does.
+            val fileName = "ZephyrSU_install_log_${date}.log"
+            try {
+                val destination = DownloadDestination.create(ksuApp, fileName, "text/plain")
+                try {
+                    destination.openOutputStream().use { stream ->
+                        stream.write(
+                            replaceUpstreamBanner(logContent.toString())
+                                .toByteArray(Charsets.UTF_8)
+                        )
+                    }
+                    destination.publish()
+                } catch (e: Exception) {
+                    destination.delete()
+                    throw e
+                }
+                withContext(Dispatchers.Main) {
+                    showMessage("Log saved to Downloads/$fileName")
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    showMessage("Failed to save log: ${e.message}")
+                }
+            }
         }
     }
 }

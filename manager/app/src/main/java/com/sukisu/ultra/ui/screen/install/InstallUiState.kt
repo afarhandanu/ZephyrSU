@@ -42,7 +42,17 @@ internal data class InstallUiState(
 ) {
     val kpmEnabled: Boolean get() = kpmPatchOption.enabled
     val canInstall: Boolean
-        get() = if (installMethod == null) canPatchKpm && kpmEnabled else blockModulesValid
+        get() = when (val method = installMethod) {
+            null -> canPatchKpm && kpmEnabled
+            // A method without its payload (no file picked yet, download not
+            // probed) would make Next a dead button, or worse, fall through
+            // to direct install. Gate on the payload being present.
+            is InstallMethod.SelectFile -> blockModulesValid && method.uri != null
+            is InstallMethod.HorizonKernel -> blockModulesValid && method.uri != null
+            is InstallMethod.DownloadFile ->
+                blockModulesValid && method.url != null && method.partition != null
+            else -> blockModulesValid
+        }
     val canSelectKpmBoot: Boolean
         get() = kpmEnabled && installMethod !is InstallMethod.HorizonKernel
 }
