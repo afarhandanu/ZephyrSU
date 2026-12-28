@@ -85,6 +85,10 @@ struct ksu_check_safemode_cmd {
     __u8 in_safe_mode; /* Output: true if in safe mode, false otherwise */
 };
 
+struct ksu_check_fastbootd_cmd {
+    __u8 requested; /* Output: true if fastbootd rescue was requested */
+};
+
 /* deprecated */
 struct ksu_get_allow_list_cmd {
     __u32 uids[128]; /* Output: array of allowed/denied UIDs */
@@ -263,13 +267,21 @@ DECLARE(__u32, KSU_IOCTL_SET_INIT_PGRP, _IO('K', 19));
 DECLARE(__u32, KSU_IOCTL_GET_SULOG_FD, _IOW('K', 20, struct ksu_get_sulog_fd_cmd));
 DECLARE(__u32, KSU_IOCTL_DISABLE_ESCAPE_TO_ROOT, _IO('K', 21));
 DECLARE(__u32, KSU_IOCTL_LOOKUP_SYMBOLS, _IOW('K', 22, struct ksu_lookup_symbols_cmd));
+/* Upstream KernelSU number, kept so upstream-built modules keep working. */
+DECLARE(__u32, KSU_IOCTL_CHECK_FASTBOOTD, _IOC(_IOC_READ, 'K', 23, 0));
 DECLARE(__u32, KSU_IOCTL_GET_UID_POLICY_SNAPSHOT, _IOWR('K', 24, struct ksu_get_uid_policy_snapshot_cmd));
 /*
  * ZephyrSU: upstream KernelSU puts this on nr 25, which main already uses
  * for KSU_IOCTL_GET_UTS_VIEW_CONFIG. Existing numbers are never changed, so
- * the event fd lives on nr 33 here too, matching the manager and ksud.
+ * the event fd lives on nr 33 here too, matching the manager and ksud. The
+ * upstream encoding is kept as a compat alias: _IOW with a 16-byte struct
+ * differs from GET_UTS_VIEW_CONFIG's _IOWR encoding, so the full command
+ * values do not collide and modules built against the upstream UAPI get the
+ * same handler instead of ENOTTY.
  */
 DECLARE(__u32, KSU_IOCTL_GET_UID_POLICY_EVENT_FD, _IOW('K', 33, struct ksu_get_uid_policy_event_fd_cmd));
+DECLARE(__u32, KSU_IOCTL_GET_UID_POLICY_EVENT_FD_COMPAT,
+        _IOW('K', 25, struct ksu_get_uid_policy_event_fd_cmd));
 // Other IOCTL command definitions
 DECLARE(__u32, KSU_IOCTL_GET_FULL_VERSION, _IOC(_IOC_READ, 'K', 100, 0));
 DECLARE(__u32, KSU_IOCTL_HOOK_TYPE, _IOC(_IOC_READ, 'K', 101, 0));
