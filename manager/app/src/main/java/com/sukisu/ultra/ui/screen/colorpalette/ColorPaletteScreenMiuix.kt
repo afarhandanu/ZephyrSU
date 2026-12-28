@@ -146,6 +146,7 @@ import com.sukisu.ultra.ui.util.ImageStorage
 import com.sukisu.ultra.ui.util.ThemePackageStorage
 import com.sukisu.ultra.ui.util.rememberBlurBackdrop
 import com.sukisu.ultra.ui.viewmodel.SettingsViewModel
+import com.sukisu.ultra.wallpaper.WallpaperConfig
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -495,6 +496,16 @@ fun ColorPaletteScreenMiuix(
                         }
                         val hasCustomBg = state.customBackgroundUri.isNotEmpty()
                         val usingSystemWallpaper = state.useSystemWallpaper
+                        // Gallery (custom) wallpaper is a third background source: it
+                        // paints instead of the custom background in Material and its
+                        // config stays active in Miuix, so the card opacity slider
+                        // must stay reachable while it is active. Blur/scrim below
+                        // only apply to the custom/system background layer, not the
+                        // gallery layer, so those two stay gated on it.
+                        val galleryWallpaperActive = WallpaperConfig.isActive
+                        val showBackgroundAppearance =
+                            usingSystemWallpaper || hasCustomBg || galleryWallpaperActive
+                        val showCustomBackgroundEffects = usingSystemWallpaper || hasCustomBg
 
                     if (selectedCategory == ThemeSettingsCategory.COLORS) {
                     AppCard(
@@ -857,7 +868,7 @@ fun ColorPaletteScreenMiuix(
                                     )
                                 }
 
-                                if (usingSystemWallpaper || hasCustomBg) {
+                                if (showBackgroundAppearance) {
                                     HorizontalDivider()
                                     BasicComponent(
                                         title = stringResource(id = R.string.settings_background_appearance),
@@ -907,42 +918,44 @@ fun ColorPaletteScreenMiuix(
                                                     actions.onSetCardBackgroundAlphaPercent(percent)
                                                 },
                                             )
-                                            HorizontalDivider()
-                                            MiuixBackgroundSliderSection(
-                                                title = stringResource(id = R.string.settings_background_blur),
-                                                summary = stringResource(
-                                                    id = R.string.settings_background_blur_summary,
-                                                    blurDraft.roundToInt(),
-                                                ),
-                                                value = blurDraft,
-                                                valueRange = 0f..100f,
-                                                onValueChange = { blurDraft = it },
-                                                onValueChangeFinished = {
-                                                    val percent = blurDraft.roundToInt()
-                                                    blurDraft = percent.toFloat()
-                                                    sliderCommitted.intValue += 1
-                                                    actions.onSetCustomBackgroundBlurPercent(percent)
-                                                },
-                                            )
-                                            HorizontalDivider()
-                                            MiuixBackgroundSliderSection(
-                                                title = stringResource(id = R.string.settings_background_scrim),
-                                                summary = stringResource(
-                                                    id = R.string.settings_background_scrim_summary,
-                                                    scrimDraft.roundToInt(),
-                                                ),
-                                                value = scrimDraft,
-                                                valueRange = -100f..100f,
-                                                onValueChange = { scrimDraft = it },
-                                                onValueChangeFinished = {
-                                                    val percent = scrimDraft.roundToInt()
-                                                    scrimDraft = percent.toFloat()
-                                                    sliderCommitted.intValue += 1
-                                                    actions.onSetCustomBackgroundScrimPercent(percent)
-                                                },
-                                                startLabel = stringResource(id = R.string.settings_background_scrim_darker),
-                                                endLabel = stringResource(id = R.string.settings_background_scrim_lighter),
-                                            )
+                                            if (showCustomBackgroundEffects) {
+                                                HorizontalDivider()
+                                                MiuixBackgroundSliderSection(
+                                                    title = stringResource(id = R.string.settings_background_blur),
+                                                    summary = stringResource(
+                                                        id = R.string.settings_background_blur_summary,
+                                                        blurDraft.roundToInt(),
+                                                    ),
+                                                    value = blurDraft,
+                                                    valueRange = 0f..100f,
+                                                    onValueChange = { blurDraft = it },
+                                                    onValueChangeFinished = {
+                                                        val percent = blurDraft.roundToInt()
+                                                        blurDraft = percent.toFloat()
+                                                        sliderCommitted.intValue += 1
+                                                        actions.onSetCustomBackgroundBlurPercent(percent)
+                                                    },
+                                                )
+                                                HorizontalDivider()
+                                                MiuixBackgroundSliderSection(
+                                                    title = stringResource(id = R.string.settings_background_scrim),
+                                                    summary = stringResource(
+                                                        id = R.string.settings_background_scrim_summary,
+                                                        scrimDraft.roundToInt(),
+                                                    ),
+                                                    value = scrimDraft,
+                                                    valueRange = -100f..100f,
+                                                    onValueChange = { scrimDraft = it },
+                                                    onValueChangeFinished = {
+                                                        val percent = scrimDraft.roundToInt()
+                                                        scrimDraft = percent.toFloat()
+                                                        sliderCommitted.intValue += 1
+                                                        actions.onSetCustomBackgroundScrimPercent(percent)
+                                                    },
+                                                    startLabel = stringResource(id = R.string.settings_background_scrim_darker),
+                                                    endLabel = stringResource(id = R.string.settings_background_scrim_lighter),
+                                                )
+                                            }
                                         }
                                     }
                                 }
