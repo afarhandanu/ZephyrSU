@@ -482,8 +482,14 @@ static void ksu_handle_sys_read(unsigned int fd, char __user **buf_ptr, size_t *
 }
 
 static unsigned int volumedown_pressed_count = 0;
+static unsigned int volumeup_pressed_count = 0;
 
 static bool is_volumedown_enough(unsigned int count)
+{
+    return count >= 3;
+}
+
+static bool is_volumeup_enough(unsigned int count)
 {
     return count >= 3;
 }
@@ -501,7 +507,22 @@ int ksu_handle_input_handle_event(unsigned int *type, unsigned int *code, int *v
         }
     }
 
+    if (*type == EV_KEY && *code == KEY_VOLUMEUP) {
+        int val = *value;
+        if (val) {
+            // key pressed, count it; the hook itself is stopped at
+            // post-fs-data / safe-mode check, and the SuSFS patch removes
+            // ksu_stop_input_hook_runtime(), so do not call it here.
+            volumeup_pressed_count += 1;
+        }
+    }
+
     return 0;
+}
+
+bool ksu_is_fastbootd_requested(void)
+{
+    return !ksu_boot_completed && is_volumeup_enough(volumeup_pressed_count);
 }
 
 bool ksu_is_safe_mode()
