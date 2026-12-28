@@ -33,7 +33,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
@@ -44,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sukisu.ultra.R
 import com.sukisu.ultra.ui.component.KeyEventBlocker
+import com.sukisu.ultra.ui.component.LogAutoScrollEffect
 import com.sukisu.ultra.ui.kernelFlash.state.FlashState
 import com.sukisu.ultra.ui.theme.backgroundAwareColor
 
@@ -126,9 +126,7 @@ fun KernelFlashMaterial(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
                 Box(modifier = Modifier.verticalScroll(scrollState)) {
-                    LaunchedEffect(logText) {
-                        scrollState.animateScrollTo(scrollState.maxValue)
-                    }
+                    LogAutoScrollEffect(scrollState, logText)
                     Text(
                         modifier = Modifier.padding(16.dp),
                         text = logText,
@@ -166,7 +164,10 @@ private fun FlashProgressIndicatorMaterial(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 12.dp),
         shape = MaterialTheme.shapes.large,
-        color = containerColor,
+        // Status card follows the card opacity setting over a custom
+        // background, like the Miuix AppCard and the log card below;
+        // opaque otherwise.
+        color = backgroundAwareColor(containerColor),
         contentColor = contentColor,
     ) {
         Column(
