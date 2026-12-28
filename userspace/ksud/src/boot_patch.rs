@@ -20,6 +20,15 @@ use regex_lite::Regex;
 use crate::assets;
 use crate::feature_id::{FeatureId, parse_feature_id};
 
+#[cfg(any(target_os = "android", test))]
+fn inactive_boot_slot(current_slot: &str) -> Result<&'static str> {
+    match current_slot.trim() {
+        "0" => Ok("1"),
+        "1" => Ok("0"),
+        other => bail!("bootctl get-current-slot returned unexpected output: {other:?}"),
+    }
+}
+
 #[cfg(target_os = "android")]
 mod android {
     use super::Result;
@@ -428,11 +437,10 @@ mod android {
             output.status
         );
         let current_slot = String::from_utf8(output.stdout)?;
-        let current_slot = current_slot.trim();
-        let target_slot = i32::from(current_slot == "0").to_string();
+        let target_slot = super::inactive_boot_slot(&current_slot)?;
 
         let status = Command::new(BOOTCTL_PATH)
-            .args(["set-active-boot-slot", &target_slot])
+            .args(["set-active-boot-slot", target_slot])
             .status()?;
         ensure!(
             status.success(),
@@ -1606,7 +1614,9 @@ pub fn boot_kernel(command: BootKernelCommand) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Cpio, parse_boot_image, parse_kmi_from_boot, repack_with_ramdisk};
+    use super::{
+        Cpio, inactive_boot_slot, parse_boot_image, parse_kmi_from_boot, repack_with_ramdisk,
+    };
     use sha1::{Digest, Sha1};
 
     const PAGE: usize = 2048;
@@ -1618,6 +1628,15 @@ mod tests {
         data[40..44].copy_from_slice(&version.to_le_bytes());
         data[1644..1648].copy_from_slice(&1660u32.to_le_bytes());
         data
+    }
+
+    #[test]
+    fn inactive_boot_slot_rejects_unparseable_current_slot() {
+        assert_eq!(inactive_boot_slot("0\n").unwrap(), "1");
+        assert_eq!(inactive_boot_slot(" 1 ").unwrap(), "0");
+        for garbage in ["", "2", "-1", "a", "0 1"] {
+            assert!(inactive_boot_slot(garbage).is_err(), "{garbage:?}");
+        }
     }
 
     #[test]
