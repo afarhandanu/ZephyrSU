@@ -120,10 +120,12 @@ fun FlashScreen(flashIt: FlashIt, onBackEnabledChange: (Boolean) -> Unit) {
         onBack = dropUnlessResumed { if (backEnabled) navigator.pop() },
         onSaveLog = saveLog(logContent, scope) { showMessage(it) },
         onReboot = {
-            actionInProgress = true
-            scope.launch {
-                withContext(Dispatchers.IO) {
-                    reboot(if (softReboot) "soft_reboot" else "")
+            if (!actionInProgress) {
+                actionInProgress = true
+                scope.launch {
+                    withContext(Dispatchers.IO) {
+                        reboot(if (softReboot) "soft_reboot" else "")
+                    }
                 }
             }
         },

@@ -67,8 +67,13 @@ fun flashBootImage(
     val escapedCachePath = cacheFile.absolutePath.replace("'", "'\\''")
     try {
         try {
-            ksuApp.contentResolver.openInputStream(uri)?.use { input ->
-                cacheFile.outputStream().use { output -> input.copyTo(output) }
+            // Never flash a leftover cache file from an earlier run: clear it
+            // first, and fail if the selected file cannot be opened.
+            cacheFile.delete()
+            val input = ksuApp.contentResolver.openInputStream(uri)
+                ?: throw IllegalStateException("Could not open selected file")
+            input.use { stream ->
+                cacheFile.outputStream().use { output -> stream.copyTo(output) }
             }
         } catch (e: Exception) {
             onStderr("Failed to read selected file: ${e.message}")

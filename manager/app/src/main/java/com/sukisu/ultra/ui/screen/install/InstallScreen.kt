@@ -69,6 +69,10 @@ fun InstallScreen(
     // writes to it), the other tab's method is parked here.
     var installModeChoice by rememberSaveable { mutableStateOf<InstallMode?>(null) }
     var inactiveModeMethod by rememberSaveable { mutableStateOf<InstallMethod?>(null) }
+    // Method whose file picker is open. Kept apart from installMethod so
+    // cancelling the picker leaves the previous selection (and slot) intact,
+    // like the LKM/KPM pickers.
+    var pendingSelectMethod by rememberSaveable { mutableStateOf<InstallMethod?>(null) }
     // LKM has nothing to offer on non-GKI kernels, and an incoming kernel zip
     // belongs to the AnyKernel3 flow, so start there in both cases.
     val defaultInstallMode = remember(preselectedKernelUri) {
@@ -352,11 +356,12 @@ fun InstallScreen(
         contract = ActivityResultContracts.StartActivityForResult()
     ) {
         val uri = it.data?.data
+        val pending = pendingSelectMethod
+        pendingSelectMethod = null
         if (it.resultCode != Activity.RESULT_OK || uri == null) {
-            installMethod = null
             return@rememberLauncherForActivityResult
         }
-        val option = when (installMethod) {
+        val option = when (pending) {
             is InstallMethod.SelectFile -> InstallMethod.SelectFile(uri, summary = selectFileTip)
             is InstallMethod.HorizonKernel -> InstallMethod.HorizonKernel(uri, summary = horizonKernelSummary)
             else -> null
@@ -438,8 +443,7 @@ fun InstallScreen(
         },
         onDownloadFile = { downloadDialogShown = true },
         onSelectBootImage = { method ->
-            // 在打开文件选择器之前，先设置 installMethod
-            installMethod = method
+            pendingSelectMethod = method
             selectImageLauncher.launch(Intent(Intent.ACTION_GET_CONTENT).apply {
                 type = "application/*"
                 putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/octet-stream", "application/zip"))
@@ -459,7 +463,7 @@ fun InstallScreen(
                 partitionSelectionIndex = index
             }
         },
-        onNext = {
+        onNext = dropUnlessResumed {
             val isLkmSelected = lkmSelection != LkmSelection.KmiNone
             val isKmiUnknown = currentKmi.isBlank()
             val isKmiUnresolved = when (installMethod) {

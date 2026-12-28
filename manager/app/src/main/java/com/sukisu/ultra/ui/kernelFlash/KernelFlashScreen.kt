@@ -5,8 +5,10 @@ import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import com.sukisu.ultra.R
@@ -37,6 +39,7 @@ fun KernelFlashScreen(
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
+    var rebootInProgress by remember { mutableStateOf(false) }
 
     val horizonKernelState = remember(kernelUri, selectedSlot, kpmPatchEnabled, kpmUndoPatch) {
         if (KernelFlashStateHolder.currentState != null &&
@@ -129,9 +132,12 @@ fun KernelFlashScreen(
             }
         },
         onReboot = {
-            scope.launch {
-                withContext(Dispatchers.IO) {
-                    reboot()
+            if (!rebootInProgress) {
+                rebootInProgress = true
+                scope.launch {
+                    withContext(Dispatchers.IO) {
+                        reboot()
+                    }
                 }
             }
         }
