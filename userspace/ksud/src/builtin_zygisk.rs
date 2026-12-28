@@ -696,6 +696,23 @@ pub fn is_fully_active() -> bool {
     is_monitor_active() && is_daemon_active() && is_zygote_injected()
 }
 
+/// Whether some Zygisk implementation is serving modules right now: the built-in
+/// fully active, or an enabled standalone provider with a live process.
+///
+/// This is what module installers are told through `ZYGISK_ENABLED`, so it must
+/// reflect the running system, not the configuration: a built-in that is only
+/// enabled for the next boot, or a provider that is installed but not running,
+/// does not count. Provider processes are matched by executable path under the
+/// provider's own directory, so the built-in's same-named processes cannot
+/// stand in for a provider, and a built-in that keeps serving after being
+/// disabled for the next boot still counts while it runs.
+pub fn is_zygisk_active() -> bool {
+    is_fully_active()
+        || active_providers()
+            .iter()
+            .any(|dir| provider_dir_running(dir))
+}
+
 /// `(abi, status)` for every zygote the monitor reported, e.g. `("64", "injected")`.
 ///
 /// The monitor writes one `zygote_<abi>_status` key per supported ABI, so this is also
