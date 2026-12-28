@@ -681,3 +681,14 @@ void __exit ksu_ksud_exit()
         free_module_rc();
     }
 }
+
+// Cancel a pending stop_input_hook_work so the workqueue cannot call
+// do_stop_input_hook() in freed module text after LKM unload. Kept out of
+// ksu_ksud_exit() and MODULE-guarded because the SuSFS patch rewrites
+// ksu_ksud_exit() and deletes stop_input_hook_work in built-in builds.
+void __exit ksu_ksud_cancel_stop_input_work(void)
+{
+#ifdef MODULE
+    cancel_work_sync(&stop_input_hook_work);
+#endif
+}
