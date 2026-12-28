@@ -65,6 +65,19 @@ fn fill_and_send_kstat(path: &str, cmd: u32, flags: u32, op_name: &str) -> Resul
     send(cmd, &mut kstat, op_name)
 }
 
+/// Run `attempt`, retrying exactly once if it fails.
+///
+/// Ported from FinaSU (`feaa74ea`, "Retry failed SUSFS post-mount kstat
+/// updates once"): the post-mount `update_sus_kstat` step can fail
+/// transiently while mounts are still settling (the path does not resolve
+/// yet, or the kernel rejects the update), and a single immediate retry —
+/// re-resolving and re-statting the path — recovers it. The retry is
+/// bounded at two attempts total with no delay, so it cannot stall boot;
+/// the second attempt's result (success or error) is what surfaces.
+fn retry_once<T>(mut attempt: impl FnMut() -> Result<T>) -> Result<T> {
+    attempt().or_else(|_| attempt())
+}
+
 // ── dynamic (auto-spoof) kstat commands ──────────────────────────────────────
 
 /// Begin tracking `path` for later kstat spoofing; must be called *before*
@@ -81,24 +94,33 @@ pub fn add_sus_kstat(path: &str) -> Result<()> {
 
 /// Complete the spoofing started by [`add_sus_kstat`]. Updates `target_ino`
 /// but keeps `size` and `blocks` as the current stat.
+///
+/// This is the post-mount half of the dynamic kstat pair, so a failed
+/// attempt is retried once (see [`retry_once`]).
 pub fn update_sus_kstat(path: &str) -> Result<()> {
-    fill_and_send_kstat(
-        path,
-        CMD_SUSFS_UPDATE_SUS_KSTAT,
-        KSTAT_AUTO_SPOOF,
-        "update_sus_kstat",
-    )
+    retry_once(|| {
+        fill_and_send_kstat(
+            path,
+            CMD_SUSFS_UPDATE_SUS_KSTAT,
+            KSTAT_AUTO_SPOOF,
+            "update_sus_kstat",
+        )
+    })
 }
 
 /// Like [`update_sus_kstat`] but also spoofs `nlink` and `size` — the
 /// resulting stat looks identical to the original.
+///
+/// Also a post-mount update, so it gets the same single retry.
 pub fn update_sus_kstat_full_clone(path: &str) -> Result<()> {
-    fill_and_send_kstat(
-        path,
-        CMD_SUSFS_UPDATE_SUS_KSTAT,
-        KSTAT_AUTO_SPOOF_FULL_CLONE,
-        "update_sus_kstat_full_clone",
-    )
+    retry_once(|| {
+        fill_and_send_kstat(
+            path,
+            CMD_SUSFS_UPDATE_SUS_KSTAT,
+            KSTAT_AUTO_SPOOF_FULL_CLONE,
+            "update_sus_kstat_full_clone",
+        )
+    })
 }
 
 // ── static (caller-supplied stat values) ─────────────────────────────────────
@@ -199,4 +221,45 @@ pub fn add_sus_kstat_statically(
         &mut cmd,
         "add_sus_kstat_statically",
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::retry_once;
+    use std::cell::Cell;
+
+    /// Mirrors FinaSU's `post_mount_retries_a_failed_kstat_update_once`
+    /// cases: success needs one attempt, one failure is retried and can
+    /// succeed, and repeated failure stops after the second attempt.
+    #[test]
+    fn retry_once_attempt_counts() {
+        for (failures, expected_attempts, expected_ok) in
+            [(0, 1, true), (1, 2, true), (2, 2, false), (5, 2, false)]
+        {
+            let attempts = Cell::new(0);
+            let result = retry_once(|| {
+                attempts.set(attempts.get() + 1);
+                if attempts.get() <= failures {
+                    anyhow::bail!("update failed on attempt {}", attempts.get());
+                }
+                Ok(())
+            });
+            assert_eq!(attempts.get(), expected_attempts);
+            assert_eq!(result.is_ok(), expected_ok);
+        }
+    }
+
+    #[test]
+    fn retry_once_surfaces_second_error() {
+        let attempts = Cell::new(0);
+        let result: anyhow::Result<()> = retry_once(|| {
+            attempts.set(attempts.get() + 1);
+            anyhow::bail!("update failed on attempt {}", attempts.get());
+        });
+        let error = result.expect_err("both attempts fail");
+        assert!(
+            error.to_string().contains("attempt 2"),
+            "expected second attempt's error, got: {error}"
+        );
+    }
 }
