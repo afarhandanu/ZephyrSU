@@ -18,6 +18,23 @@
     <string name="module_banner_custom_opacity">Custom banner opacity</string>
     <string name="module_banner_custom_opacity_summary">Override the banner opacity instead of following the wallpaper.</string>
     <string name="module_banner_opacity">Banner opacity</string>
+    <string name="module_banner_gradient">Banner gradient</string>
+    <string name="module_banner_gradient_summary">Fade a scrim over the banner image.</string>
+    <string name="module_banner_gradient_preset">Gradient preset</string>
+    <string name="module_banner_gradient_preset_fina">Fina</string>
+    <string name="module_banner_gradient_preset_soft">Soft</string>
+    <string name="module_banner_gradient_preset_strong">Strong</string>
+    <string name="module_banner_gradient_preset_left">Left fade</string>
+    <string name="module_banner_gradient_preset_none">None</string>
+    <string name="module_banner_gradient_preset_custom">Custom</string>
+    <string name="module_banner_gradient_direction">Gradient direction</string>
+    <string name="module_banner_gradient_direction_bottom">Bottom</string>
+    <string name="module_banner_gradient_direction_top">Top</string>
+    <string name="module_banner_gradient_direction_left">Left</string>
+    <string name="module_banner_gradient_direction_right">Right</string>
+    <string name="module_banner_gradient_start">Gradient start</string>
+    <string name="module_banner_gradient_end">Gradient end</string>
+    <string name="module_banner_gradient_midpoint">Gradient midpoint</string>
 
     <string name="module_banner_custom_info">Customize info</string>
     <string name="module_banner_select">Select banner</string>

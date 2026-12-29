@@ -1086,6 +1086,19 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
             available = { ModuleBannerConfig.enabled && ModuleBannerConfig.customOpacityEnabled },
         )
     )
+    add(
+        sectionRow(
+            groupKey = SettingsSection.MODULE_BEHAVIOUR,
+            groupTitleRes = R.string.settings_search_section_module_behaviour,
+            id = "module_behaviour.module_banner_gradient",
+            titleRes = R.string.module_banner_gradient,
+            summaryRes = R.string.module_banner_gradient_summary,
+            icon = Icons.Filled.Wallpaper,
+            anchor = SettingsSection.MODULE_BEHAVIOUR,
+            aliases = listOf("module", "banner", "gradient", "gradien", "fade", "preset", "custom"),
+            available = { ModuleBannerConfig.enabled },
+        )
+    )
 
     // Backup (local backup, ported from FinaSU, Milestone 4.5)
     add(

@@ -21,7 +21,10 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.exifinterface.media.ExifInterface
 import com.sukisu.ultra.data.model.Module
+import com.sukisu.ultra.data.modulebanner.BannerGradientDirection
+import com.sukisu.ultra.data.modulebanner.ModuleBannerConfig
 import com.sukisu.ultra.ksuApp
+import com.sukisu.ultra.ui.theme.isBackgroundActive
 import com.sukisu.ultra.ui.util.getRootShell
 import com.topjohnwu.superuser.io.SuFile
 import com.topjohnwu.superuser.io.SuFileInputStream
@@ -122,8 +125,21 @@ fun rememberModuleBanner(moduleId: String, banner: String?): ImageBitmap? {
     return bitmap
 }
 
+/**
+ * Draws [banner] behind the card content with the configurable scrim gradient from
+ * [ModuleBannerConfig] over it. Reading the config here (composition) makes cards repaint
+ * live when the gradient settings change. Over wallpaper/custom background both alphas
+ * scale by 0.5/0.8 so the Fina default end alpha 0.8 lands at FinaSU's 0.5 there.
+ */
+@Composable
 fun Modifier.moduleBanner(banner: ImageBitmap?, scrim: Color, alpha: Float = 1f): Modifier {
     if (banner == null || alpha <= 0f) return this
+    val gradientEnabled = ModuleBannerConfig.gradientEnabled
+    val direction = ModuleBannerConfig.gradientDirection
+    val wallpaperScale = if (isBackgroundActive()) 0.5f / 0.8f else 1f
+    val startAlpha = (ModuleBannerConfig.gradientStartAlpha * wallpaperScale).coerceIn(0f, 1f)
+    val endAlpha = (ModuleBannerConfig.gradientEndAlpha * wallpaperScale).coerceIn(0f, 1f)
+    val midpoint = ModuleBannerConfig.gradientMidpoint.coerceIn(0.05f, 0.95f)
     return drawWithCache {
         val scale = maxOf(size.width / banner.width, size.height / banner.height)
         val srcW = (size.width / scale).roundToInt().coerceIn(1, banner.width)
@@ -131,12 +147,29 @@ fun Modifier.moduleBanner(banner: ImageBitmap?, scrim: Color, alpha: Float = 1f)
         val srcOffset = IntOffset((banner.width - srcW) / 2, (banner.height - srcH) / 2)
         val srcSize = IntSize(srcW, srcH)
         val dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt())
-        val gradient = Brush.horizontalGradient(
-            listOf(scrim.copy(alpha = 0.92f), scrim.copy(alpha = 0.78f), scrim.copy(alpha = 0.45f))
-        )
+        val gradient = if (!gradientEnabled) {
+            null
+        } else {
+            val stops = arrayOf(
+                0f to scrim.copy(alpha = startAlpha),
+                midpoint to scrim.copy(alpha = (startAlpha + endAlpha) / 2f),
+                1f to scrim.copy(alpha = endAlpha),
+            )
+            // The fade lands on the chosen edge: start alpha sits on the opposite edge.
+            when (direction) {
+                BannerGradientDirection.BOTTOM ->
+                    Brush.verticalGradient(colorStops = stops, startY = 0f, endY = size.height)
+                BannerGradientDirection.TOP ->
+                    Brush.verticalGradient(colorStops = stops, startY = size.height, endY = 0f)
+                BannerGradientDirection.RIGHT ->
+                    Brush.horizontalGradient(colorStops = stops, startX = 0f, endX = size.width)
+                BannerGradientDirection.LEFT ->
+                    Brush.horizontalGradient(colorStops = stops, startX = size.width, endX = 0f)
+            }
+        }
         onDrawBehind {
             drawImage(image = banner, srcOffset = srcOffset, srcSize = srcSize, dstSize = dstSize, alpha = alpha)
-            drawRect(gradient)
+            if (gradient != null) drawRect(gradient)
         }
     }
 }

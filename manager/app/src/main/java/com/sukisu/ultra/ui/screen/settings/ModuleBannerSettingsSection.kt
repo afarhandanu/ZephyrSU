@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material.icons.outlined.Cloud
+import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.AlertDialog
@@ -29,8 +30,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sukisu.ultra.R
 import com.sukisu.ultra.data.modulebanner.BannerApiClient
+import com.sukisu.ultra.data.modulebanner.BannerGradientDirection
+import com.sukisu.ultra.data.modulebanner.BannerGradientPreset
 import com.sukisu.ultra.data.modulebanner.ModuleBannerConfig
 import com.sukisu.ultra.ui.component.material.SegmentedColumn
+import com.sukisu.ultra.ui.component.material.SegmentedDropdownItem
 import com.sukisu.ultra.ui.component.material.SegmentedListItem
 import com.sukisu.ultra.ui.component.material.SegmentedSliderItem
 import com.sukisu.ultra.ui.component.material.SegmentedSwitchItem
@@ -48,11 +52,32 @@ import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import top.yukonga.miuix.kmp.basic.TextField as MiuixTextField
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import kotlin.math.roundToInt
 
 private val SectionModifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 13.dp)
+
+/** Preset labels in [BannerGradientPreset] entry order, shared by both UI modes. */
+@Composable
+private fun gradientPresetLabels(): List<String> = listOf(
+    stringResource(R.string.module_banner_gradient_preset_fina),
+    stringResource(R.string.module_banner_gradient_preset_soft),
+    stringResource(R.string.module_banner_gradient_preset_strong),
+    stringResource(R.string.module_banner_gradient_preset_left),
+    stringResource(R.string.module_banner_gradient_preset_none),
+    stringResource(R.string.module_banner_gradient_preset_custom),
+)
+
+/** Direction labels in [BannerGradientDirection] entry order, shared by both UI modes. */
+@Composable
+private fun gradientDirectionLabels(): List<String> = listOf(
+    stringResource(R.string.module_banner_gradient_direction_bottom),
+    stringResource(R.string.module_banner_gradient_direction_top),
+    stringResource(R.string.module_banner_gradient_direction_left),
+    stringResource(R.string.module_banner_gradient_direction_right),
+)
 
 /**
  * Module banner settings (Material 3 Expressive). Ported from FinaSU's
@@ -170,6 +195,84 @@ fun ModuleBannerSettingsSection() {
                 onValueChange = { sliderValue = it },
                 onValueChangeFinished = {
                     ModuleBannerConfig.editCustomOpacity(snapToPercent(sliderValue))
+                    ModuleBannerConfig.persist()
+                },
+            )
+        }
+        item(visible = ModuleBannerConfig.enabled) {
+            SegmentedSwitchItem(
+                icon = Icons.Rounded.BlurOn,
+                title = stringResource(R.string.module_banner_gradient),
+                summary = stringResource(R.string.module_banner_gradient_summary),
+                checked = ModuleBannerConfig.gradientEnabled,
+                onCheckedChange = ModuleBannerConfig::updateGradientEnabled,
+            )
+        }
+        item(visible = ModuleBannerConfig.enabled) {
+            SegmentedDropdownItem(
+                icon = Icons.Rounded.BlurOn,
+                title = stringResource(R.string.module_banner_gradient_preset),
+                items = gradientPresetLabels(),
+                selectedIndex = ModuleBannerConfig.gradientPreset.ordinal,
+                onItemSelected = { BannerGradientPreset.entries.getOrNull(it)?.let(ModuleBannerConfig::applyGradientPreset) },
+            )
+        }
+        item(visible = ModuleBannerConfig.enabled && ModuleBannerConfig.gradientEnabled) {
+            SegmentedDropdownItem(
+                icon = Icons.Rounded.BlurOn,
+                title = stringResource(R.string.module_banner_gradient_direction),
+                items = gradientDirectionLabels(),
+                selectedIndex = ModuleBannerConfig.gradientDirection.ordinal,
+                onItemSelected = { BannerGradientDirection.entries.getOrNull(it)?.let(ModuleBannerConfig::updateGradientDirection) },
+            )
+        }
+        item(visible = ModuleBannerConfig.enabled && ModuleBannerConfig.gradientEnabled) {
+            var startValue by remember(ModuleBannerConfig.gradientStartAlpha) {
+                mutableFloatStateOf(ModuleBannerConfig.gradientStartAlpha)
+            }
+            SegmentedSliderItem(
+                icon = Icons.Rounded.BlurOn,
+                title = stringResource(R.string.module_banner_gradient_start),
+                value = startValue,
+                valueRange = 0f..1f,
+                valueText = { "${(it * 100f).roundToInt()}%" },
+                onValueChange = { startValue = it },
+                onValueChangeFinished = {
+                    ModuleBannerConfig.editGradientStartAlpha(snapToPercent(startValue))
+                    ModuleBannerConfig.persist()
+                },
+            )
+        }
+        item(visible = ModuleBannerConfig.enabled && ModuleBannerConfig.gradientEnabled) {
+            var endValue by remember(ModuleBannerConfig.gradientEndAlpha) {
+                mutableFloatStateOf(ModuleBannerConfig.gradientEndAlpha)
+            }
+            SegmentedSliderItem(
+                icon = Icons.Rounded.BlurOn,
+                title = stringResource(R.string.module_banner_gradient_end),
+                value = endValue,
+                valueRange = 0f..1f,
+                valueText = { "${(it * 100f).roundToInt()}%" },
+                onValueChange = { endValue = it },
+                onValueChangeFinished = {
+                    ModuleBannerConfig.editGradientEndAlpha(snapToPercent(endValue))
+                    ModuleBannerConfig.persist()
+                },
+            )
+        }
+        item(visible = ModuleBannerConfig.enabled && ModuleBannerConfig.gradientEnabled) {
+            var midpointValue by remember(ModuleBannerConfig.gradientMidpoint) {
+                mutableFloatStateOf(ModuleBannerConfig.gradientMidpoint)
+            }
+            SegmentedSliderItem(
+                icon = Icons.Rounded.BlurOn,
+                title = stringResource(R.string.module_banner_gradient_midpoint),
+                value = midpointValue,
+                valueRange = 0.05f..0.95f,
+                valueText = { "${(it * 100f).roundToInt()}%" },
+                onValueChange = { midpointValue = it },
+                onValueChangeFinished = {
+                    ModuleBannerConfig.editGradientMidpoint(snapToPercent(midpointValue))
                     ModuleBannerConfig.persist()
                 },
             )
@@ -382,11 +485,125 @@ fun ModuleBannerSettingsSectionMiuix() {
                 },
             )
         }
+        if (ModuleBannerConfig.enabled) {
+            SwitchPreference(
+                title = stringResource(R.string.module_banner_gradient),
+                summary = stringResource(R.string.module_banner_gradient_summary),
+                startAction = {
+                    MiuixIcon(
+                        Icons.Rounded.BlurOn,
+                        modifier = Modifier.padding(end = 6.dp),
+                        contentDescription = stringResource(R.string.module_banner_gradient),
+                        tint = colorScheme.onBackground
+                    )
+                },
+                checked = ModuleBannerConfig.gradientEnabled,
+                onCheckedChange = ModuleBannerConfig::updateGradientEnabled,
+            )
+            OverlayDropdownPreference(
+                title = stringResource(R.string.module_banner_gradient_preset),
+                items = gradientPresetLabels(),
+                selectedIndex = ModuleBannerConfig.gradientPreset.ordinal,
+                onSelectedIndexChange = {
+                    BannerGradientPreset.entries.getOrNull(it)?.let(ModuleBannerConfig::applyGradientPreset)
+                },
+                startAction = {
+                    MiuixIcon(
+                        Icons.Rounded.BlurOn,
+                        modifier = Modifier.padding(end = 6.dp),
+                        contentDescription = stringResource(R.string.module_banner_gradient_preset),
+                        tint = colorScheme.onBackground
+                    )
+                },
+            )
+        }
+        if (ModuleBannerConfig.enabled && ModuleBannerConfig.gradientEnabled) {
+            OverlayDropdownPreference(
+                title = stringResource(R.string.module_banner_gradient_direction),
+                items = gradientDirectionLabels(),
+                selectedIndex = ModuleBannerConfig.gradientDirection.ordinal,
+                onSelectedIndexChange = {
+                    BannerGradientDirection.entries.getOrNull(it)?.let(ModuleBannerConfig::updateGradientDirection)
+                },
+                startAction = {
+                    MiuixIcon(
+                        Icons.Rounded.BlurOn,
+                        modifier = Modifier.padding(end = 6.dp),
+                        contentDescription = stringResource(R.string.module_banner_gradient_direction),
+                        tint = colorScheme.onBackground
+                    )
+                },
+            )
+            GradientSliderPreferenceMiuix(
+                titleRes = R.string.module_banner_gradient_start,
+                configValue = ModuleBannerConfig.gradientStartAlpha,
+                valueRange = 0f..1f,
+                onCommit = ModuleBannerConfig::editGradientStartAlpha,
+            )
+            GradientSliderPreferenceMiuix(
+                titleRes = R.string.module_banner_gradient_end,
+                configValue = ModuleBannerConfig.gradientEndAlpha,
+                valueRange = 0f..1f,
+                onCommit = ModuleBannerConfig::editGradientEndAlpha,
+            )
+            GradientSliderPreferenceMiuix(
+                titleRes = R.string.module_banner_gradient_midpoint,
+                configValue = ModuleBannerConfig.gradientMidpoint,
+                valueRange = 0.05f..0.95f,
+                onCommit = ModuleBannerConfig::editGradientMidpoint,
+            )
+        }
     }
 
     BannerApiSourceDialogMiuix(
         show = showSourceDialog,
         onDismissRequest = { showSourceDialog = false },
+    )
+}
+
+/** Miuix gradient slider row; local drag state, config written on release like opacity. */
+@Composable
+private fun GradientSliderPreferenceMiuix(
+    titleRes: Int,
+    configValue: Float,
+    valueRange: ClosedFloatingPointRange<Float>,
+    onCommit: (Float) -> Unit,
+) {
+    var sliderValue by remember(configValue) { mutableFloatStateOf(configValue) }
+    ArrowPreference(
+        title = stringResource(titleRes),
+        startAction = {
+            MiuixIcon(
+                Icons.Rounded.BlurOn,
+                modifier = Modifier.padding(end = 6.dp),
+                contentDescription = stringResource(titleRes),
+                tint = colorScheme.onBackground
+            )
+        },
+        endActions = {
+            MiuixText(
+                text = "${(sliderValue * 100f).roundToInt()}%",
+                color = colorScheme.onSurfaceVariantActions,
+            )
+        },
+        onClick = {},
+        bottomAction = {
+            Slider(
+                value = sliderValue,
+                onValueChange = { sliderValue = it },
+                onValueChangeFinished = {
+                    onCommit(snapToPercent(sliderValue))
+                    ModuleBannerConfig.persist()
+                },
+                valueRange = valueRange,
+                showKeyPoints = true,
+                keyPoints = listOf(valueRange.start, 0.25f, 0.5f, 0.75f, valueRange.endInclusive)
+                    .filter { it in valueRange }
+                    .distinct(),
+                magnetThreshold = 0.01f,
+                hapticEffect = SliderDefaults.SliderHapticEffect.Step,
+            )
+        },
     )
 }
 
