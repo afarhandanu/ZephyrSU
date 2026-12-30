@@ -59,14 +59,14 @@ data class BootConfigOptions(
     }
 
     /** The forced value for [feature]: 1, 0, or null when unlocked. */
-    fun forcedValue(feature: BootConfigFeature): Int? = when {
+    internal fun forcedValue(feature: BootConfigFeature): Int? = when {
         "${feature.cliName}=1" in forcedFeatures -> 1
         "${feature.cliName}=0" in forcedFeatures -> 0
         else -> null
     }
 
     /** Copy with [feature] forced to [value] (1/0), or unlocked when null. */
-    fun withForcedFeature(feature: BootConfigFeature, value: Int?): BootConfigOptions {
+    internal fun withForcedFeature(feature: BootConfigFeature, value: Int?): BootConfigOptions {
         val others = forcedFeatures.filterNot { it.substringBefore('=') == feature.cliName }
         return copy(forcedFeatures = if (value == null) others else others + "${feature.cliName}=$value")
     }
