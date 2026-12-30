@@ -434,22 +434,35 @@ private fun writeLkmFile(lkm: LkmSelection): File? {
     return file
 }
 
-private fun bootPatchFlags(
+/**
+ * Flags for `ksud boot-patch`, or null when [bootConfig] is invalid; callers
+ * must fail instead of patching with a silently dropped option.
+ */
+internal fun bootPatchFlags(
     allowShell: Boolean,
     enableAdb: Boolean,
     forceBackup: Boolean,
     blockModules: String,
-): String = buildString {
-    if (allowShell) append(" --allow-shell")
-    if (enableAdb) append(" --enable-adbd")
-    if (forceBackup) append(" --backup")
-    // Names are validated in the UI before install; pass them through without
-    // mutating. Drop the flag entirely (never inject) if anything slips through.
-    val names = parseBlockModules(blockModules)
-    if (names.isNotEmpty() && names.all(::isValidBlockModuleName)) {
-        append(" --block-module ${names.joinToString(",")}")
+    bootConfig: BootConfigOptions = BootConfigOptions(),
+): String? {
+    val configFlags = bootConfig.commandOptions() ?: return null
+    return buildString {
+        if (allowShell) append(" --allow-shell")
+        if (enableAdb) append(" --enable-adbd")
+        // A config-only patch keeps the existing image, so there is no stock
+        // image to back up; ksud would ignore the request anyway.
+        if (forceBackup && !bootConfig.noInstall) append(" --backup")
+        // Names are validated in the UI before install; pass them through without
+        // mutating. Drop the flag entirely (never inject) if anything slips through.
+        val names = parseBlockModules(blockModules)
+        if (names.isNotEmpty() && names.all(::isValidBlockModuleName)) {
+            append(" --block-module ${names.joinToString(",")}")
+        }
+        append(configFlags)
     }
 }
+
+private fun invalidBootPatchOptions() = FlashResult(-1, "Invalid boot patch options", false)
 
 private fun String.shellArg(): String = "'${replace("'", "'\\''")}'"
 
@@ -470,10 +483,18 @@ fun installBoot(
     kpmUndo: Boolean = false,
     kpmBoot: Uri? = null,
     outputDir: File? = null,
+    bootConfig: BootConfigOptions = BootConfigOptions(),
 ): FlashResult {
+    // Config-only patching rewrites a selected image's ramdisk config; it
+    // must not flash the running partition, and it cannot be combined with
+    // KPM, which patches the kernel the config-only mode promises to keep.
+    if (bootConfig.noInstall && (bootUri == null || kpmEnabled)) return invalidBootPatchOptions()
+    val flags = bootPatchFlags(allowShell, enableAdb, forceBackup, blockModules, bootConfig)
+        ?: return invalidBootPatchOptions()
     if (kpmEnabled) return installBootWithKpm(
         bootUri, lkm, ota, partition, allowShell, enableAdb, forceBackup,
         blockModules, spoofRelease, spoofVersion, kpmBoot, onStdout, onStderr, kpmUndo,
+        bootConfig,
     )
     val resolver = ksuApp.contentResolver
 
@@ -496,7 +517,7 @@ fun installBoot(
     } else {
         " -b ${bootFile.absolutePath}"
     }
-    cmd += bootPatchFlags(allowShell, enableAdb, forceBackup, blockModules)
+    cmd += flags
 
     cmd += " --spoof-release ${spoofRelease.trim().shellArg()}"
     cmd += " --spoof-version ${spoofVersion.trim().shellArg()}"
@@ -505,10 +526,12 @@ fun installBoot(
         cmd += " -u"
     }
 
-    val lkmFile = writeLkmFile(lkm)
+    // Config-only keeps the module already in the image; passing a new LKM
+    // or KMI would contradict --no-install.
+    val lkmFile = if (bootConfig.noInstall) null else writeLkmFile(lkm)
     if (lkmFile != null) {
         cmd += " -m ${lkmFile.absolutePath}"
-    } else if (lkm is LkmSelection.KmiString) {
+    } else if (!bootConfig.noInstall && lkm is LkmSelection.KmiString) {
         cmd += " --kmi ${lkm.value}"
     }
 
@@ -554,7 +577,13 @@ fun downloadBoot(
     kpmEnabled: Boolean = false,
     kpmUndo: Boolean = false,
     kpmBoot: Uri? = null,
+    bootConfig: BootConfigOptions = BootConfigOptions(),
 ): FlashResult {
+    // A downloaded image is patched from scratch; there is no existing
+    // installation whose configuration alone could be updated.
+    if (bootConfig.noInstall) return invalidBootPatchOptions()
+    val flags = bootPatchFlags(allowShell, enableAdb, forceBackup, blockModules, bootConfig)
+        ?: return invalidBootPatchOptions()
     val bootFile = File(ksuApp.cacheDir, "download-boot.img")
     var probedKmi: String?
     try {
@@ -621,7 +650,7 @@ fun downloadBoot(
                 val resolvedLkm = autoKmi?.let { LkmSelection.KmiString(it) } ?: lkm
                 return installBootWithKpm(Uri.fromFile(bootFile), resolvedLkm, false, partition,
                     allowShell, enableAdb, forceBackup, blockModules, spoofRelease, spoofVersion,
-                    selectedBoot, onStdout, onStderr, kpmUndo)
+                    selectedBoot, onStdout, onStderr, kpmUndo, bootConfig)
             } finally {
                 downloadedKernelBoot?.delete()
             }
@@ -633,7 +662,7 @@ fun downloadBoot(
     }
 
     var cmd = "${getKsuDaemonPath()} boot-patch -b ${bootFile.absolutePath}"
-    cmd += bootPatchFlags(allowShell, enableAdb, forceBackup, blockModules)
+    cmd += flags
 
     cmd += " --spoof-release ${spoofRelease.trim().shellArg()}"
     cmd += " --spoof-version ${spoofVersion.trim().shellArg()}"
@@ -893,6 +922,7 @@ private fun installBootWithKpm(
     spoofRelease: String, spoofVersion: String, kpmBoot: Uri?,
     onStdout: (String) -> Unit, onStderr: (String) -> Unit,
     kpmUndo: Boolean,
+    bootConfig: BootConfigOptions = BootConfigOptions(),
 ): FlashResult {
     fun failIfNeeded(result: FlashResult): Boolean {
         if (result.code != 0) onStderr(result.err)
@@ -916,7 +946,8 @@ private fun installBootWithKpm(
             }
         }
         val lkmResult = installBoot(null, lkm, false, partition, allowShell, enableAdb, forceBackup,
-            blockModules, spoofRelease, spoofVersion, onStdout, onStderr, kpmEnabled = false)
+            blockModules, spoofRelease, spoofVersion, onStdout, onStderr, kpmEnabled = false,
+            bootConfig = bootConfig)
         if (failIfNeeded(lkmResult)) return lkmResult
         onStdout("- LKM installation completed. Starting additional KPM operation.")
         if (kpmBoot != null) onStdout("- Manual boot selected: KPM output will be exported, not flashed to the device.")
@@ -939,7 +970,7 @@ private fun installBootWithKpm(
         }
         val lkmResult = installBoot(bootUri, lkm, ota, partition, allowShell, enableAdb, forceBackup,
             blockModules, spoofRelease, spoofVersion, onStdout, onStderr,
-            kpmEnabled = false, outputDir = work)
+            kpmEnabled = false, outputDir = work, bootConfig = bootConfig)
         if (failIfNeeded(lkmResult)) return lkmResult
         val lkmOutput = lkmResult.outputFile ?: File(work, "lkm-patched.img")
         check(lkmOutput.isFile) { "LKM patched image was not produced" }

@@ -66,6 +66,7 @@ import com.sukisu.ultra.ui.theme.LocalBackgroundImagePath
 import com.sukisu.ultra.ui.theme.LocalEnableBlur
 import com.sukisu.ultra.ui.theme.backgroundAwareColor
 import com.sukisu.ultra.ui.util.BlurredBar
+import com.sukisu.ultra.ui.util.BootConfigFeature
 import com.sukisu.ultra.ui.util.LkmSelection
 import com.sukisu.ultra.ui.util.rememberBlurBackdrop
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -413,6 +414,83 @@ internal fun InstallScreenMiuix(
                                         },
                                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
                                     )
+                                }
+                                if (uiState.canSetNoInstall) {
+                                    CheckboxPreference(
+                                        title = stringResource(id = R.string.install_config_only),
+                                        checked = uiState.bootConfig.noInstall,
+                                        summary = stringResource(id = R.string.install_config_only_summary),
+                                        onCheckedChange = actions.onSelectNoInstall
+                                    )
+                                }
+                                if (uiState.installMode == InstallMode.Lkm) {
+                                    CheckboxPreference(
+                                        title = stringResource(id = R.string.install_disable_preinit),
+                                        checked = uiState.bootConfig.noPreinit,
+                                        summary = stringResource(id = R.string.install_disable_preinit_summary),
+                                        onCheckedChange = actions.onSelectNoPreinit
+                                    )
+                                    CheckboxPreference(
+                                        title = stringResource(id = R.string.install_disable_custom_rc),
+                                        checked = uiState.bootConfig.noCustomRc,
+                                        summary = stringResource(id = R.string.install_disable_custom_rc_summary),
+                                        onCheckedChange = actions.onSelectNoCustomRc
+                                    )
+                                    BasicComponent(
+                                        title = stringResource(
+                                            R.string.install_force_features,
+                                            uiState.bootConfig.forcedFeatures.size
+                                        ),
+                                        summary = stringResource(
+                                            R.string.install_force_features_entry_summary
+                                        ),
+                                        onClick = actions.onToggleForceFeatures,
+                                        endActions = {
+                                            Icon(
+                                                if (uiState.forceFeaturesShown) {
+                                                    MiuixIcons.ExpandLess
+                                                } else {
+                                                    MiuixIcons.ExpandMore
+                                                },
+                                                modifier = Modifier.size(16.dp),
+                                                tint = colorScheme.onSurfaceVariantActions,
+                                                contentDescription = stringResource(R.string.expand),
+                                            )
+                                        }
+                                    )
+                                    AnimatedVisibility(
+                                        visible = uiState.forceFeaturesShown,
+                                        enter = expandVertically() + fadeIn(),
+                                        exit = shrinkVertically() + fadeOut()
+                                    ) {
+                                        Column {
+                                            BootConfigFeature.entries.forEach { feature ->
+                                                OverlayDropdownPreference(
+                                                    title = stringResource(feature.label),
+                                                    summary = if (
+                                                        feature == BootConfigFeature.entries.first()
+                                                    ) {
+                                                        stringResource(
+                                                            R.string.install_force_features_summary
+                                                        )
+                                                    } else {
+                                                        null
+                                                    },
+                                                    items = ForceFeatureValue.entries.map {
+                                                        stringResource(it.label)
+                                                    },
+                                                    selectedIndex = uiState.bootConfig
+                                                        .forceFeatureValue(feature).ordinal,
+                                                    onSelectedIndexChange = {
+                                                        actions.onSetForceFeature(
+                                                            feature,
+                                                            ForceFeatureValue.entries[it].configValue
+                                                        )
+                                                    },
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
                                 CheckboxPreference(
                                     title = stringResource(id = R.string.kernel_spoof),

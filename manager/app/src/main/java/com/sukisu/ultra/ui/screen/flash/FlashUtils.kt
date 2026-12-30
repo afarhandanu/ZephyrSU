@@ -34,6 +34,7 @@ import com.sukisu.ultra.data.backup.source.ModuleInstaller
 import com.sukisu.ultra.data.repository.SettingsRepositoryImpl
 import com.sukisu.ultra.data.repository.isAutoDeleteModuleZipEnabled
 import com.sukisu.ultra.ksuApp
+import com.sukisu.ultra.ui.util.BootConfigOptions
 import com.sukisu.ultra.ui.util.DownloadDestination
 import com.sukisu.ultra.ui.util.FlashResult
 import com.sukisu.ultra.ui.util.LkmSelection
@@ -92,6 +93,7 @@ sealed class FlashIt : Parcelable {
         val kpmEnabled: Boolean = false,
         val kpmUndo: Boolean = false,
         val kpmBoot: Uri? = null,
+        val bootConfig: BootConfigOptions = BootConfigOptions(),
     ) : FlashIt()
 
     @Parcelize
@@ -108,6 +110,7 @@ sealed class FlashIt : Parcelable {
         val kpmEnabled: Boolean = false,
         val kpmUndo: Boolean = false,
         val kpmBoot: Uri? = null,
+        val bootConfig: BootConfigOptions = BootConfigOptions(),
     ) : FlashIt()
 
     @Parcelize
@@ -166,6 +169,7 @@ fun flashIt(
             kpmEnabled = flashIt.kpmEnabled,
             kpmUndo = flashIt.kpmUndo,
             kpmBoot = flashIt.kpmBoot,
+            bootConfig = flashIt.bootConfig,
         )
 
         is FlashIt.DownloadBoot -> downloadBoot(
@@ -183,6 +187,7 @@ fun flashIt(
             kpmEnabled = flashIt.kpmEnabled,
             kpmUndo = flashIt.kpmUndo,
             kpmBoot = flashIt.kpmBoot,
+            bootConfig = flashIt.bootConfig,
         )
 
         is FlashIt.FlashModules -> {

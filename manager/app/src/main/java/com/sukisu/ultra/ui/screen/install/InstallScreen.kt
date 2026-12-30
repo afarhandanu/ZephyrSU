@@ -104,6 +104,13 @@ fun InstallScreen(
     var blockModulesEnabled by rememberSaveable { mutableStateOf(false) }
     var blockModules by rememberSaveable { mutableStateOf("") }
     var blockModulesPrefilled by rememberSaveable { mutableStateOf(false) }
+    var bootPatchConfig by rememberSaveable { mutableStateOf(BootConfigOptions()) }
+    var forceFeaturesShown by rememberSaveable { mutableStateOf(false) }
+    // Config-only patching (--no-install) only makes sense for a selected
+    // image that already carries an installation; direct/download installs
+    // always install. See KsuCli.installBoot for the matching guard.
+    val canSetNoInstall = installMethod is InstallMethod.SelectFile
+    val configOnly = canSetNoInstall && bootPatchConfig.noInstall
     // Blocking a module the device needs can bootloop it, so nothing is
     // blocked unless the user explicitly opts in.
     val effectiveBlockModules = if (blockModulesEnabled) blockModules else ""
@@ -273,6 +280,7 @@ fun InstallScreen(
                                     enableAdb = enableAdb,
                                     backup = forceBackup,
                                     blockModules = effectiveBlockModules,
+                                    bootConfig = bootPatchConfig.copy(noInstall = false),
                                     spoofRelease = effectiveSpoofRelease.trim(),
                                     spoofVersion = effectiveSpoofVersion.trim(),
                                 )
@@ -286,8 +294,9 @@ fun InstallScreen(
                                     partition = partitions.getOrNull(partitionSelectionIndex),
                                     allowShell = allowShell,
                                     enableAdb = enableAdb,
-                                    backup = method is InstallMethod.SelectFile && forceBackup,
+                                    backup = method is InstallMethod.SelectFile && forceBackup && !configOnly,
                                     blockModules = effectiveBlockModules,
+                                    bootConfig = bootPatchConfig.copy(noInstall = configOnly),
                                     spoofRelease = effectiveSpoofRelease.trim(),
                                     spoofVersion = effectiveSpoofVersion.trim(),
                                 )
@@ -423,7 +432,7 @@ fun InstallScreen(
         allowShell = allowShell,
         enableAdb = enableAdb,
         forceBackup = forceBackup,
-        canForceBackup = installMethod is InstallMethod.SelectFile,
+        canForceBackup = installMethod is InstallMethod.SelectFile && !configOnly,
         kpmPatchOption = kpmPatchOption,
         kpmBootExpanded = kpmBootExpanded,
         kpmBootUri = kpmBootUri,
@@ -431,6 +440,9 @@ fun InstallScreen(
         blockModulesEnabled = blockModulesEnabled,
         blockModules = blockModules,
         blockModulesValid = isBlockModulesValid(effectiveBlockModules),
+        bootConfig = bootPatchConfig,
+        canSetNoInstall = canSetNoInstall,
+        forceFeaturesShown = forceFeaturesShown,
         isAbDevice = isAbDevice,
         spoofEnabled = spoofEnabled,
         spoofRelease = spoofRelease,
@@ -485,7 +497,9 @@ fun InstallScreen(
                 is InstallMethod.SelectFile -> true
                 else -> isKmiUnknown
             }
-            if (!isStandaloneKpm && isGkiDevice && !isLkmSelected && isKmiUnresolved && installMethod !is InstallMethod.HorizonKernel) {
+            // Config-only keeps the module already in the image, so no KMI
+            // needs to be resolved for it.
+            if (!configOnly && !isStandaloneKpm && isGkiDevice && !isLkmSelected && isKmiUnresolved && installMethod !is InstallMethod.HorizonKernel) {
                 showChooseKmiDialog.value = true
             } else {
                 onInstall()
@@ -500,7 +514,11 @@ fun InstallScreen(
                 putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/octet-stream", "application/x-boot-img"))
             })
         },
-        onKpmOptionChange = { kpmPatchOption = it },
+        onKpmOptionChange = {
+            kpmPatchOption = it
+            // KPM patches the kernel config-only mode promises to keep.
+            if (it.enabled) bootPatchConfig = bootPatchConfig.copy(noInstall = false)
+        },
         onToggleKpmBoot = { kpmBootExpanded = !kpmBootExpanded },
         onClearKpmBoot = { kpmBootUri = null },
         onSelectAllowShell = {
@@ -559,6 +577,21 @@ fun InstallScreen(
         },
         onBlockModulesChange = {
             blockModules = it
+        },
+        onSelectNoInstall = { checked ->
+            bootPatchConfig = bootPatchConfig.copy(noInstall = checked)
+            if (checked) {
+                // No stock backup exists for a config-only patch, and KPM
+                // cannot be combined with it (see onKpmOptionChange).
+                forceBackup = false
+                kpmPatchOption = KpmPatchOption.FOLLOW_KERNEL
+            }
+        },
+        onSelectNoPreinit = { bootPatchConfig = bootPatchConfig.copy(noPreinit = it) },
+        onSelectNoCustomRc = { bootPatchConfig = bootPatchConfig.copy(noCustomRc = it) },
+        onToggleForceFeatures = { forceFeaturesShown = !forceFeaturesShown },
+        onSetForceFeature = { feature, value ->
+            bootPatchConfig = bootPatchConfig.withForcedFeature(feature, value)
         }
     )
 

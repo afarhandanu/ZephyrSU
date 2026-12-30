@@ -71,6 +71,7 @@ import com.sukisu.ultra.ui.component.material.SegmentedTextField
 import com.sukisu.ultra.ui.component.material.SnackBarHost
 import com.sukisu.ultra.ui.component.material.TopBarBackButton
 import com.sukisu.ultra.ui.component.material.expressiveTopAppBarColors
+import com.sukisu.ultra.ui.util.BootConfigFeature
 import com.sukisu.ultra.ui.util.LkmSelection
 import com.sukisu.ultra.wallpaper.LocalFolkWallpaperTokens
 
@@ -324,6 +325,79 @@ internal fun InstallScreenMaterial(
                         isError = !uiState.blockModulesValid,
                         singleLine = true,
                     )
+                }
+                item(visible = uiState.advancedOptionsShown && uiState.canSetNoInstall) {
+                    SegmentedCheckboxItem(
+                        title = stringResource(id = R.string.install_config_only),
+                        summary = stringResource(id = R.string.install_config_only_summary),
+                        checked = uiState.bootConfig.noInstall,
+                        onCheckedChange = actions.onSelectNoInstall,
+                    )
+                }
+                item(visible = uiState.advancedOptionsShown && uiState.installMode == InstallMode.Lkm) {
+                    SegmentedCheckboxItem(
+                        title = stringResource(id = R.string.install_disable_preinit),
+                        summary = stringResource(id = R.string.install_disable_preinit_summary),
+                        checked = uiState.bootConfig.noPreinit,
+                        onCheckedChange = actions.onSelectNoPreinit,
+                    )
+                }
+                item(visible = uiState.advancedOptionsShown && uiState.installMode == InstallMode.Lkm) {
+                    SegmentedCheckboxItem(
+                        title = stringResource(id = R.string.install_disable_custom_rc),
+                        summary = stringResource(id = R.string.install_disable_custom_rc_summary),
+                        checked = uiState.bootConfig.noCustomRc,
+                        onCheckedChange = actions.onSelectNoCustomRc,
+                    )
+                }
+                item(visible = uiState.advancedOptionsShown && uiState.installMode == InstallMode.Lkm) {
+                    SegmentedListItem(
+                        headlineContent = {
+                            Text(
+                                stringResource(
+                                    R.string.install_force_features,
+                                    uiState.bootConfig.forcedFeatures.size,
+                                )
+                            )
+                        },
+                        supportingContent = {
+                            Text(stringResource(R.string.install_force_features_entry_summary))
+                        },
+                        trailingContent = {
+                            Icon(
+                                imageVector = Icons.Filled.ExpandMore,
+                                contentDescription = stringResource(R.string.expand),
+                                modifier = Modifier.graphicsLayer {
+                                    rotationZ = if (uiState.forceFeaturesShown) 180f else 0f
+                                },
+                            )
+                        },
+                        onClick = actions.onToggleForceFeatures,
+                    )
+                }
+                BootConfigFeature.entries.forEach { feature ->
+                    item(
+                        key = feature,
+                        visible = uiState.advancedOptionsShown && uiState.forceFeaturesShown &&
+                            uiState.installMode == InstallMode.Lkm,
+                    ) {
+                        SegmentedDropdownItem(
+                            title = stringResource(feature.label),
+                            summary = if (feature == BootConfigFeature.entries.first()) {
+                                stringResource(R.string.install_force_features_summary)
+                            } else {
+                                null
+                            },
+                            items = ForceFeatureValue.entries.map { stringResource(it.label) },
+                            selectedIndex = uiState.bootConfig.forceFeatureValue(feature).ordinal,
+                            onItemSelected = {
+                                actions.onSetForceFeature(
+                                    feature,
+                                    ForceFeatureValue.entries[it].configValue,
+                                )
+                            },
+                        )
+                    }
                 }
                 item(visible = uiState.advancedOptionsShown) {
                     SegmentedCheckboxItem(
