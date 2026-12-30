@@ -1,7 +1,11 @@
 package com.sukisu.ultra.ui.screen.install
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
+import com.sukisu.ultra.R
 import com.sukisu.ultra.ui.kernelFlash.KpmPatchOption
+import com.sukisu.ultra.ui.util.BootConfigFeature
+import com.sukisu.ultra.ui.util.BootConfigOptions
 import com.sukisu.ultra.ui.util.LkmSelection
 
 internal enum class InstallMode {
@@ -36,6 +40,10 @@ internal data class InstallUiState(
     val blockModulesEnabled: Boolean,
     val blockModules: String,
     val blockModulesValid: Boolean,
+    val bootConfig: BootConfigOptions = BootConfigOptions(),
+    /** Config-only (--no-install) is only offered for a selected boot image. */
+    val canSetNoInstall: Boolean = false,
+    val forceFeaturesShown: Boolean = false,
     // Null while AB detection is still running; slot choice must not be
     // skipped just because detection has not landed yet.
     val isAbDevice: Boolean? = null,
@@ -88,7 +96,38 @@ internal data class InstallScreenActions(
     val onReopenSlotDialog: (InstallMethod.HorizonKernel) -> Unit = {},
     val onSelectBlockModules: (Boolean) -> Unit,
     val onBlockModulesChange: (String) -> Unit,
+    val onSelectNoInstall: (Boolean) -> Unit = {},
+    val onSelectNoPreinit: (Boolean) -> Unit = {},
+    val onSelectNoCustomRc: (Boolean) -> Unit = {},
+    val onToggleForceFeatures: () -> Unit = {},
+    val onSetForceFeature: (BootConfigFeature, Int?) -> Unit = { _, _ -> },
     val onSpoofEnabledChange: (Boolean) -> Unit,
     val onSpoofReleaseChange: (String) -> Unit,
     val onSpoofVersionChange: (String) -> Unit,
 )
+
+internal enum class ForceFeatureValue(val configValue: Int?, @param:StringRes val label: Int) {
+    Unlocked(null, R.string.install_feature_unlocked),
+    ForceOn(1, R.string.install_feature_force_on),
+    ForceOff(0, R.string.install_feature_force_off),
+}
+
+internal fun BootConfigOptions.forceFeatureValue(feature: BootConfigFeature): ForceFeatureValue =
+    when (forcedValue(feature)) {
+        1 -> ForceFeatureValue.ForceOn
+        0 -> ForceFeatureValue.ForceOff
+        else -> ForceFeatureValue.Unlocked
+    }
+
+internal val BootConfigFeature.label: Int
+    @StringRes get() = when (this) {
+        BootConfigFeature.SuCompat -> R.string.settings_sucompat
+        BootConfigFeature.KernelUmount -> R.string.settings_kernel_umount
+        BootConfigFeature.Sulog -> R.string.settings_sulog
+        BootConfigFeature.AdbRoot -> R.string.settings_adb_root
+        BootConfigFeature.SelinuxHide -> R.string.settings_selinux_hide
+        BootConfigFeature.AvcSpoof -> R.string.settings_avc_spoof
+        BootConfigFeature.ShellSuAdbOnly -> R.string.settings_shell_su_adb_only
+        BootConfigFeature.UtsView -> R.string.settings_uts_view
+        BootConfigFeature.MountHide -> R.string.settings_mount_hide
+    }
