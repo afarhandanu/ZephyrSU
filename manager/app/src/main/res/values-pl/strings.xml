@@ -149,6 +149,11 @@
     <string name="refresh_refresh">Odświeżanie…</string>
     <string name="refresh_complete">Odświeżono pomyślnie</string>
     <string name="settings_module_check_update">Sprawdź aktualizację modułów</string>
+    <string name="auto_safe_mode">Automatyczny tryb bezpieczny</string>
+    <string name="auto_safe_mode_summary">Po dwóch nieudanych uruchomieniach z rzędu wyłącz wszystkie moduły przy następnym uruchomieniu, w tym zarządzane moduły jądra. Włącz je ponownie ręcznie.</string>
+    <string name="auto_safe_mode_late_load">Automatyczny tryb bezpieczny jest niedostępny w trybie jailbreak.</string>
+    <string name="auto_safe_mode_read_failed">Nie udało się odczytać ustawienia automatycznego trybu bezpiecznego.</string>
+    <string name="auto_safe_mode_save_failed">Nie udało się zapisać ustawienia automatycznego trybu bezpiecznego.</string>
     <string name="settings_sucompat">Przekieruj binarkę su</string>
     <string name="settings_sucompat_summary">Pozwala aplikacjom z uprawnieniami Superużytkownika w profilu aplikacji uzyskać shell superużytkownika przez wykonanie /system/bin/su; skuteczne tylko dla nowych procesów.</string>
     <string name="settings_kernel_umount">Odmontowanie jądra</string>

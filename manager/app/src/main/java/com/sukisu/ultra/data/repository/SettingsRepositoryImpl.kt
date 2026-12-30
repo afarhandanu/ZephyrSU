@@ -964,6 +964,21 @@ class SettingsRepositoryImpl : SettingsRepository {
     override fun setBootHideEnabled(enabled: Boolean): Boolean =
         execKsud("boot-hide ${if (enabled) "enable" else "disable"}", true)
 
+    private suspend fun autoSafeMode(command: String): Boolean? = try {
+        val result = execKsudResult("auto-safe-mode $command")
+        if (result.isSuccess) result.out.singleOrNull()?.trim()?.toBooleanStrictOrNull() else null
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w("Settings", "Automatic safe mode command failed", e)
+        null
+    }
+
+    override suspend fun getAutoSafeMode(): Boolean? = autoSafeMode("status")
+
+    override suspend fun setAutoSafeMode(enabled: Boolean): Boolean =
+        autoSafeMode(if (enabled) "enable" else "disable") == enabled
+
     override suspend fun getSELinuxMode(): String = withContext(Dispatchers.IO) { getSELinuxStatusRaw() }
 
     override suspend fun setSELinuxMode(enforcing: Boolean): Boolean =

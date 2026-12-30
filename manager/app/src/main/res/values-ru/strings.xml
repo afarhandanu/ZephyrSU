@@ -156,6 +156,11 @@
     <string name="settings_kernel_umount">Размонтировать модули (на уровне ядра)</string>
     <string name="settings_kernel_umount_summary">Размонтировать модули в ядре для профиля приложения.</string>
     <string name="settings_module_check_update">Проверять обновления модулей</string>
+    <string name="auto_safe_mode">Автоматический безопасный режим</string>
+    <string name="auto_safe_mode_summary">После двух незавершённых загрузок подряд отключить все модули при следующей загрузке, включая управляемые модули ядра. Включите их вручную.</string>
+    <string name="auto_safe_mode_late_load">Автоматический безопасный режим недоступен в режиме Jailbreak.</string>
+    <string name="auto_safe_mode_read_failed">Не удалось прочитать настройку автоматического безопасного режима.</string>
+    <string name="auto_safe_mode_save_failed">Не удалось сохранить настройку автоматического безопасного режима.</string>
     <string name="install_select_partition">Выбрать раздел</string>
     <string name="app_profile_affects_following_apps">Влияет на следующие приложения</string>
     <string name="group_contains_apps">Содержит %d приложений</string>

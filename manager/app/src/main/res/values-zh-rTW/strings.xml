@@ -272,6 +272,11 @@
     <string name="settings_adb_root_summary">以 Root 權限執行 adbd 常駐程式</string>
     <string name="safe_mode_module_disabled">處於安全模式下，禁止安裝模組</string>
     <string name="settings_module_check_update">檢查模組更新</string>
+    <string name="auto_safe_mode">自動安全模式</string>
+    <string name="auto_safe_mode_summary">連續兩次未完成開機時，下次開機將停用所有模組（含受管核心模組），需手動重新啟用。</string>
+    <string name="auto_safe_mode_late_load">越獄模式下無法使用自動安全模式。</string>
+    <string name="auto_safe_mode_read_failed">無法讀取自動安全模式設定。</string>
+    <string name="auto_safe_mode_save_failed">無法儲存自動安全模式設定。</string>
     <string name="settings_auto_delete_module_zip">安裝後刪除模組壓縮檔</string>
     <string name="settings_auto_delete_module_zip_summary">安裝成功後自動刪除模組壓縮檔，包含手動選擇、模組更新及從倉庫下載的</string>
     <string name="settings_auto_delete_update_apk">更新後不保留安裝包</string>

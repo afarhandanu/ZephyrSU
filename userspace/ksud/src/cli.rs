@@ -63,6 +63,12 @@ enum Commands {
         command: crate::sui::Command,
     },
 
+    /// Manage automatic safe mode after consecutive incomplete boots
+    AutoSafeMode {
+        #[command(subcommand)]
+        command: crate::auto_safe_mode::Command,
+    },
+
     /// Hide bootloader unlock state from system properties
     BootHide {
         #[command(subcommand)]
@@ -1353,7 +1359,12 @@ pub fn run() -> Result<()> {
         Commands::Install {
             libadbroot,
             data_path,
-        } => utils::install(libadbroot, data_path),
+        } => {
+            if data_path.is_some() && crate::auto_safe_mode::active() {
+                println!("auto-safe-mode=active");
+            }
+            utils::install(libadbroot, data_path)
+        }
         Commands::Unload => crate::unload::unload(),
         Commands::Uninstall { package_name } => utils::uninstall(&package_name),
         Commands::Sepolicy { command } => match command {
@@ -1534,6 +1545,7 @@ pub fn run() -> Result<()> {
 
         Commands::Sui { command } => crate::sui::run(&command),
         Commands::BootHide { command } => crate::boot_hide::run(&command),
+        Commands::AutoSafeMode { command } => crate::auto_safe_mode::run(command),
         Commands::Zygisk { command } => match command {
             ZygiskCommand::On => {
                 // The flag alone would only count from the next boot; turning it on also

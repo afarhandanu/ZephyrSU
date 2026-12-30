@@ -139,6 +139,11 @@
     <string name="confirm">확인</string>
     <string name="su_not_allowed">%s에 슈퍼유저 권한을 부여할 수 없습니다</string>
     <string name="settings_module_check_update">모듈 업데이트 확인</string>
+    <string name="auto_safe_mode">자동 안전 모드</string>
+    <string name="auto_safe_mode_summary">부팅이 연속 두 번 완료되지 않으면 다음 부팅 시 관리되는 커널 모듈을 포함한 모든 모듈을 비활성화합니다. 수동으로 다시 활성화해야 합니다.</string>
+    <string name="auto_safe_mode_late_load">탈옥 모드에서는 자동 안전 모드를 사용할 수 없습니다.</string>
+    <string name="auto_safe_mode_read_failed">자동 안전 모드 설정을 읽을 수 없습니다.</string>
+    <string name="auto_safe_mode_save_failed">자동 안전 모드 설정을 저장할 수 없습니다.</string>
     <string name="install_upload_lkm_file">로컬 LKM 파일 사용</string>
     <string name="install_only_support_ko_file">.ko 파일만 지원됩니다</string>
     <string name="processing">처리 중…</string>

@@ -120,6 +120,7 @@ fun SettingPager(
         onSetBuiltinZygisk = viewModel::setBuiltinZygisk,
         onDismissBuiltinZygiskFailure = viewModel::dismissBuiltinZygiskFailure,
         onSetUseSoftReboot = viewModel::setUseSoftReboot,
+        onSetAutoSafeMode = viewModel::setAutoSafeMode,
         onOpenAbout = { navigator.push(Route.About) },
         onOpenTools = { navigator.push(Route.Tool) },
         onOpenSusfsConfig = { navigator.push(Route.SuSFS()) },
