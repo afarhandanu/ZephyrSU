@@ -1,11 +1,13 @@
 package com.sukisu.ultra.data.repository
 
+import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import com.sukisu.ultra.data.model.Module
 import com.sukisu.ultra.data.model.ModuleUpdateInfo
+import com.sukisu.ultra.data.modulebanner.ModuleLastKnownInfoStorage
 import com.sukisu.ultra.ksuApp
 import com.sukisu.ultra.ui.util.isNetworkAvailable
 import com.sukisu.ultra.ui.util.listModules
@@ -36,8 +38,8 @@ class ModuleRepositoryImpl : ModuleRepository {
                     Module(
                         id = obj.getString("id"),
                         name = obj.optString("name"),
-                        author = obj.optString("author", "Unknown"),
-                        version = obj.optString("version", "Unknown"),
+                        author = obj.optString("author").ifBlank { "Unknown" },
+                        version = obj.optString("version").ifBlank { "Unknown" },
                         versionCode = obj.optLong("versionCode", 0L),
                         description = obj.optString("description"),
                         enabled = obj.getBoolean("enabled"),
@@ -55,6 +57,14 @@ class ModuleRepositoryImpl : ModuleRepository {
                         suppressedByBuiltin = obj.optBoolean("suppressed_by_builtin")
                     )
                 }.toList()
+                .let { modules ->
+                    // Modules that blank their own module.prop keep the last
+                    // name/version/author/description the manager saw; a storage
+                    // failure must never break the module list itself.
+                    runCatching { ModuleLastKnownInfoStorage().reconcile(modules) }
+                        .onFailure { Log.w(TAG, "last-known module info reconcile failed", it) }
+                        .getOrDefault(modules)
+                }
         }
     }
 

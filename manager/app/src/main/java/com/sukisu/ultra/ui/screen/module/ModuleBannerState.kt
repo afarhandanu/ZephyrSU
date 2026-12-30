@@ -84,9 +84,16 @@ fun rememberModuleCardVisual(
 fun bannerAlpha(): Float =
     if (ModuleBannerConfig.customOpacityEnabled) ModuleBannerConfig.customOpacity else 1f
 
-/** Display fields for a module card, with the user's custom-info overrides applied. */
+/**
+ * Display fields for a module card, with the user's custom-info overrides applied.
+ *
+ * [Module.name] already carries the last-known-good name restored by the
+ * repository when `module.prop` was blanked. The id is only a last resort for a
+ * module that has never been listed with a name (nothing stored to restore yet),
+ * so its card title is identifiable instead of blank.
+ */
 fun Module.displayName(customInfo: CustomModuleInfo?): String =
-    customInfo?.name?.takeIf { it.isNotBlank() } ?: name
+    customInfo?.name?.takeIf { it.isNotBlank() } ?: name.ifBlank { id }
 
 fun Module.displayVersion(customInfo: CustomModuleInfo?): String =
     customInfo?.version?.takeIf { it.isNotBlank() } ?: version
