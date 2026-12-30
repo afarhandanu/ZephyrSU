@@ -126,6 +126,10 @@ data class SettingsUiState(
     // Soft Reboot
     val useSoftReboot: Boolean = false,
 
+    // Automatic safe mode (opt-in, off by default; null until ksud answers)
+    val autoSafeMode: Boolean? = null,
+    val autoSafeModeBusy: Boolean = true,
+
     val customBackgroundUri: String = "",
     val customBackgroundUpdatedAt: Long = 0L,
     val useSystemWallpaper: Boolean = false,
@@ -303,6 +307,7 @@ data class SettingsScreenActions(
     val onSetBuiltinZygisk: (Boolean) -> Unit,
     val onDismissBuiltinZygiskFailure: () -> Unit,
     val onSetUseSoftReboot: (Boolean) -> Unit,
+    val onSetAutoSafeMode: (Boolean) -> Unit = {},
     val onOpenAbout: () -> Unit,
     val onOpenTools: () -> Unit,
     val onOpenSusfsConfig: () -> Unit,

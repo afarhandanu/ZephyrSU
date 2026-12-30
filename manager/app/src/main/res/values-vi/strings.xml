@@ -150,6 +150,11 @@
     <string name="action">Hành động</string>
     <string name="log_saved">Nhật ký đã được lưu</string>
     <string name="settings_module_check_update">Kiểm tra cập nhật module</string>
+    <string name="auto_safe_mode">Chế độ An toàn tự động</string>
+    <string name="auto_safe_mode_summary">Sau hai lần khởi động không hoàn tất liên tiếp, hãy tắt tất cả module ở lần khởi động tiếp theo, bao gồm cả mô-đun nhân được quản lý. Bật lại thủ công.</string>
+    <string name="auto_safe_mode_late_load">Chế độ An toàn tự động không khả dụng trong chế độ Jailbreak.</string>
+    <string name="auto_safe_mode_read_failed">Không thể đọc cài đặt Chế độ An toàn tự động.</string>
+    <string name="auto_safe_mode_save_failed">Không thể lưu cài đặt Chế độ An toàn tự động.</string>
     <string name="install_upload_lkm_file">Sử dụng tệp LKM cục bộ</string>
     <string name="install_only_support_ko_file">Chỉ các tệp .ko là được hỗ trợ</string>
     <string name="settings_sucompat">Lệnh SU cổ điển</string>

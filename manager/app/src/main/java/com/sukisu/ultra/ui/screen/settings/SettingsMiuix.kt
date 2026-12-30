@@ -948,6 +948,25 @@ fun SettingPagerMiuix(
                                 checked = uiState.isLateLoadMode || uiState.useSoftReboot,
                                 onCheckedChange = actions.onSetUseSoftReboot
                             )
+                            SwitchPreference(
+                                title = stringResource(R.string.auto_safe_mode),
+                                summary = stringResource(when {
+                                    uiState.isLateLoadMode -> R.string.auto_safe_mode_late_load
+                                    uiState.autoSafeMode == null && !uiState.autoSafeModeBusy -> R.string.auto_safe_mode_read_failed
+                                    else -> R.string.auto_safe_mode_summary
+                                }),
+                                startAction = {
+                                    Icon(
+                                        Icons.Rounded.Security,
+                                        modifier = Modifier.padding(end = 6.dp),
+                                        contentDescription = stringResource(R.string.auto_safe_mode),
+                                        tint = if (!uiState.isLateLoadMode && uiState.autoSafeMode != null && !uiState.autoSafeModeBusy) colorScheme.onBackground else colorScheme.disabledOnSecondaryVariant
+                                    )
+                                },
+                                enabled = !uiState.isLateLoadMode && uiState.autoSafeMode != null && !uiState.autoSafeModeBusy,
+                                checked = uiState.autoSafeMode == true,
+                                onCheckedChange = actions.onSetAutoSafeMode
+                            )
                             // Module pre-flash inspection (ported from MidoriSU).
                             val preflashContext = androidx.compose.ui.platform.LocalContext.current
                             var modulePreflash by remember {

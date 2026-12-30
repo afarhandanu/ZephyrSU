@@ -249,6 +249,8 @@ interface SettingsRepository {
     suspend fun suiHiddenUids(): Result<List<Int>>
     suspend fun setSuiAppMode(uid: Int, mode: Int): Result<Unit>
 
+    suspend fun getAutoSafeMode(): Boolean?
+    suspend fun setAutoSafeMode(enabled: Boolean): Boolean
     suspend fun getBootHideStatus(): String
     fun setBootHideEnabled(enabled: Boolean): Boolean
     suspend fun getSELinuxMode(): String

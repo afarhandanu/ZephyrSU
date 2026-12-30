@@ -11,6 +11,8 @@ class SettingsSectionTest {
         assertEquals(SettingsSection.GENERAL, SettingsSection.cardFor("ui_mode"))
         assertEquals(SettingsSection.SECURITY, SettingsSection.cardFor("security"))
         assertEquals(SettingsSection.SECURITY, SettingsSection.cardFor("selinux_hide"))
+        assertEquals(SettingsSection.AUTO_SAFE_MODE, SettingsSection.normalize("auto_safe_mode"))
+        assertEquals(SettingsSection.SECURITY, SettingsSection.cardFor("auto_safe_mode"))
         assertEquals(
             SettingsSection.MODULE_BEHAVIOUR,
             SettingsSection.cardFor("auto_delete_module_zip"),

@@ -69,14 +69,30 @@ pub fn on_post_fs_data() -> Result<()> {
     let _ = catch_bootlog("logcat", &["logcat", "-b", "all"]);
     let _ = catch_bootlog("dmesg", &["dmesg", "-w", "-r"]);
 
-    if utils::has_magisk() {
+    let has_magisk = utils::has_magisk();
+    if !has_magisk
+        && !ksucalls::is_late_load()
+        && utils::getprop("sys.boot_completed").as_deref() != Some("1")
+    {
+        match crate::auto_safe_mode::start() {
+            Ok(true) => warn!("Two incomplete boots, entering automatic safe mode"),
+            Ok(false) => {}
+            Err(e) => warn!("Cannot record boot attempt: {e:#}"),
+        }
+    }
+    let boot_safe_mode = crate::utils::is_safe_mode();
+    if boot_safe_mode && let Err(e) = crate::kernel_module::disable_all_for_safe_mode() {
+        warn!("disable managed kernel modules failed: {e}");
+    }
+
+    if has_magisk {
         warn!("Magisk detected, skip post-fs-data!");
         return Ok(());
     }
 
     crate::module::init_module_dirs();
 
-    let safe_mode = crate::utils::is_safe_mode();
+    let safe_mode = boot_safe_mode;
     let wait = ScriptWait::Until(Instant::now() + defs::BOOT_STAGE_TIMEOUT);
 
     if safe_mode {
@@ -99,9 +115,6 @@ pub fn on_post_fs_data() -> Result<()> {
         warn!("safe mode, skip post-fs-data scripts and disable all modules!");
         if let Err(e) = crate::module::disable_all_modules() {
             warn!("disable all modules failed: {e}");
-        }
-        if let Err(e) = crate::kernel_module::disable_all_for_safe_mode() {
-            warn!("disable managed kernel modules failed: {e}");
         }
         return Ok(());
     }
@@ -335,6 +348,9 @@ pub fn on_services() {
     }
 
     info!("on_services triggered!");
+    if crate::auto_safe_mode::active() {
+        return;
+    }
     // Make sure the monitor survived post-fs-data, but do not talk to it: the zygote is
     // being started right now, and a `ctl rearm` would race the fork injection it is
     // already performing. The late attach belongs to boot completed.
@@ -354,6 +370,9 @@ pub fn on_boot_completed() {
 
     ksucalls::report_boot_complete();
     info!("on_boot_completed triggered!");
+    if let Err(e) = crate::auto_safe_mode::complete() {
+        warn!("Cannot clear boot attempts: {e:#}");
+    }
 
     // Safety net for a full boot: if the post-fs-data monitor never armed, start one
     // and attach the zygote/system_server that are already running. Idempotent when

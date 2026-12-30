@@ -56,6 +56,7 @@ import com.sukisu.ultra.ui.util.customTextsInGroups
 import com.sukisu.ultra.ui.util.findActivity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -151,6 +152,7 @@ class SettingsViewModel(
     
     private var wallpaperGeneration = 0
     private var suiGeneration = 0
+    private var autoSafeModeJob: Job? = null
 
     init {
         refresh()
@@ -245,6 +247,7 @@ class SettingsViewModel(
             val builtinZygisk = repo.builtinZygisk
             val useSoftReboot = repo.useSoftReboot
             val isLateLoadMode = Natives.isLateLoadMode
+            if (!isLateLoadMode) updateAutoSafeMode()
             val systemWallpaperPath = ImageStorage.systemWallpaperFile(ksuApp)
                 .takeIf { it.isFile }?.absolutePath.orEmpty()
             val suiResult = suiJob.await()
@@ -3320,6 +3323,23 @@ homePillScale = repo.homePillScale,
     fun setUseSoftReboot(enabled: Boolean) {
         repo.useSoftReboot = enabled
         _uiState.update { it.copy(useSoftReboot = enabled) }
+    }
+
+    fun setAutoSafeMode(enabled: Boolean) {
+        if (_uiState.value.autoSafeMode != null) updateAutoSafeMode(enabled)
+    }
+
+    private fun updateAutoSafeMode(enabled: Boolean? = null) {
+        if (autoSafeModeJob?.isActive == true) return
+        autoSafeModeJob = viewModelScope.launch {
+            _uiState.update { it.copy(autoSafeModeBusy = true) }
+            val saved = enabled != null && repo.setAutoSafeMode(enabled)
+            val actual = if (saved) enabled else repo.getAutoSafeMode()
+            _uiState.update { it.copy(autoSafeMode = actual, autoSafeModeBusy = false) }
+            if (enabled != null && !saved) {
+                Toast.makeText(ksuApp, R.string.auto_safe_mode_save_failed, Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     fun setSulogEnabled(enabled: Boolean) {

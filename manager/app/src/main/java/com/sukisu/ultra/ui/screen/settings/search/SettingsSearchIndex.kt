@@ -835,6 +835,18 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
         )
     )
     add(
+        sectionRow(
+            groupKey = SettingsSection.SECURITY,
+            groupTitleRes = R.string.settings_search_section_security,
+            id = "security.auto_safe_mode",
+            titleRes = R.string.auto_safe_mode,
+            summaryRes = R.string.auto_safe_mode_summary,
+            icon = Icons.Filled.Security,
+            anchor = SettingsSection.AUTO_SAFE_MODE,
+            aliases = listOf("bootloop", "safe mode", "mode aman", "gagal boot", "救砖", "卡开机", "救磚", "卡開機"),
+        )
+    )
+    add(
         pageRow(
             groupKey = SettingsSection.SECURITY,
             groupTitleRes = R.string.settings_search_section_security,

@@ -143,6 +143,11 @@
     <string name="settings_enable_predictive_back">Gerakan kembali prediktif</string>
     <string name="settings_enable_predictive_back_summary">Aktifkan dukungan gerakan kembali prediktif</string>
     <string name="settings_module_check_update">Periksa pembaruan modul</string>
+    <string name="auto_safe_mode">Mode aman otomatis</string>
+    <string name="auto_safe_mode_summary">Jika dua kali boot tidak selesai berturut-turut, nonaktifkan semua modul pada boot berikutnya, termasuk modul kernel yang dikelola. Aktifkan kembali secara manual.</string>
+    <string name="auto_safe_mode_late_load">Mode aman otomatis tidak tersedia dalam mode jailbreak.</string>
+    <string name="auto_safe_mode_read_failed">Tidak dapat membaca pengaturan mode aman otomatis.</string>
+    <string name="auto_safe_mode_save_failed">Tidak dapat menyimpan pengaturan mode aman otomatis.</string>
     <string name="grant_root_failed">Gagal memberikan akses Root!</string>
     <string name="home_pr_build_warning">Ini adalah build PR debug untuk permintaan perubahan. JANGAN gunakan di lingkungan produksi!</string>
     <string name="home_pr_kernel_warning">Kernel ini dibuild dengan dukungan tanda tangan PR (Pull Requests). Ini bukan kernel produksi!</string>

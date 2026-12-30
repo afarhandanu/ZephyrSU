@@ -150,4 +150,9 @@
     <string name="settings_check_ci_update">التحقق من تحديثات CI</string>
     <string name="settings_check_ci_update_summary">التحقق من إصدارات CI لفرع main على الصفحة الرئيسية والإشعار عند توفر تحديث.</string>
     <string name="settings_module_check_update">التحقق من تحديثات الوحدات</string>
+    <string name="auto_safe_mode">الوضع الآمن التلقائي</string>
+    <string name="auto_safe_mode_summary">بعد إقلاعين غير مكتملين على التوالي، عطّل جميع الإضافات في الإقلاع التالي، بما في ذلك وحدات النواة المُدارة. أعد تفعيلها يدويًا.</string>
+    <string name="auto_safe_mode_late_load">الوضع الآمن التلقائي غير متاح في وضع كسر القيود.</string>
+    <string name="auto_safe_mode_read_failed">تعذّر قراءة إعداد الوضع الآمن التلقائي.</string>
+    <string name="auto_safe_mode_save_failed">تعذّر حفظ إعداد الوضع الآمن التلقائي.</string>
 </resources>

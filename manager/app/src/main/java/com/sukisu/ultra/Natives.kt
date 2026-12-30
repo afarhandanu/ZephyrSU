@@ -62,8 +62,14 @@ object Natives {
     val version: Int
         external get
 
-    val isSafeMode: Boolean
+    private val isKernelSafeMode: Boolean
         external get
+
+    @Volatile
+    internal var autoSafeModeActive = false
+
+    val isSafeMode: Boolean
+        get() = autoSafeModeActive || isKernelSafeMode
 
     val isLkmMode: Boolean
         external get

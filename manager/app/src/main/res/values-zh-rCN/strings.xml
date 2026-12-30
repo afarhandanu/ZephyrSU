@@ -207,6 +207,11 @@
     <string name="settings_pager_gesture_cross_axis">跨轴拦截</string>
     <string name="settings_pager_gesture_ios_like">iOS 风格</string>
     <string name="settings_module_check_update">检查模块更新</string>
+    <string name="auto_safe_mode">自动安全模式</string>
+    <string name="auto_safe_mode_summary">连续两次未完成开机时，下次启动将禁用所有模块（含受管内核模块），需手动重新启用。</string>
+    <string name="auto_safe_mode_late_load">越狱模式下无法使用自动安全模式。</string>
+    <string name="auto_safe_mode_read_failed">无法读取自动安全模式设置。</string>
+    <string name="auto_safe_mode_save_failed">无法保存自动安全模式设置。</string>
     <string name="settings_auto_delete_module_zip">安装后删除模块压缩包</string>
     <string name="settings_auto_delete_module_zip_summary">安装成功后自动删除模块压缩包，包括手动选择的、模块更新和从仓库下载的</string>
     <string name="settings_auto_delete_update_apk">更新后不保留安装包</string>

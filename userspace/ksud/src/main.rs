@@ -14,6 +14,8 @@
 
 mod apk_sign;
 mod assets;
+#[cfg(any(target_os = "android", test))]
+mod auto_safe_mode;
 mod boot_facts;
 #[cfg(target_os = "android")]
 mod boot_guard;
@@ -90,7 +92,8 @@ mod restorecon;
 mod sepolicy;
 #[cfg(target_os = "android")]
 mod soft_reboot;
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
 mod startup_epoch;
 #[cfg(target_os = "android")]
 mod su;

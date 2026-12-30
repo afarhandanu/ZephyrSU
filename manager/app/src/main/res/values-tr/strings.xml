@@ -159,6 +159,11 @@
     <string name="settings_enable_predictive_back">Tahmin edilebilir geri hareket</string>
     <string name="settings_enable_predictive_back_summary">Tahminli geri hareket desteğini etkinleştir.</string>
     <string name="settings_module_check_update">Modül güncellemelerini kontrol et</string>
+    <string name="auto_safe_mode">Otomatik güvenli mod</string>
+    <string name="auto_safe_mode_summary">Ard arda iki yarım kalan önyüklemeden sonra bir sonraki önyüklemede yönetilen çekirdek modülleri dahil tüm modülleri devre dışı bırakır. Bunları elle yeniden etkinleştirin.</string>
+    <string name="auto_safe_mode_late_load">Otomatik güvenli mod, jailbreak modunda kullanılamaz.</string>
+    <string name="auto_safe_mode_read_failed">Otomatik güvenli mod ayarı okunamadı.</string>
+    <string name="auto_safe_mode_save_failed">Otomatik güvenli mod ayarı kaydedilemedi.</string>
     <string name="home_pr_build_warning">Bu bir PR hata ayıklama sürümüdür. Üretim ortamında KESİNLİKLE KULLANMAYIN!</string>
     <string name="home_pr_kernel_warning">Çekirdek, PR imzası desteği ile derlenmiştir. Bu, üretim amaçlı bir çekirdek değildir!</string>
     <string name="jailbreak_flash_warning">Şu anda **Jailbreak modundasınız**. **Kilitli önyükleyicili** bir cihazda bir bölümü yeniden yazmak, AVB’yi (Android Verified Boot) bozacak ve cihazın **açılmamasına** neden olabilir.\n\nDevam etmeden önce önyükleyicinizin kilidinin açık olduğundan emin olun!</string>

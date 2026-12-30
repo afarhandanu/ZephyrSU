@@ -142,4 +142,9 @@
     <string name="settings_check_ci_update">Comprobar actualizaciones de CI</string>
     <string name="settings_check_ci_update_summary">Comprobar compilaciones de CI de la rama main en la página de inicio y notificar cuando haya una actualización disponible.</string>
     <string name="settings_module_check_update">Comprobar actualizaciones de módulos</string>
+    <string name="auto_safe_mode">Modo seguro automático</string>
+    <string name="auto_safe_mode_summary">Tras dos arranques incompletos seguidos, desactiva todos los módulos en el siguiente arranque, incluidos los módulos del kernel administrados. Vuelve a activarlos manualmente.</string>
+    <string name="auto_safe_mode_late_load">El modo seguro automático no está disponible en el modo jailbreak.</string>
+    <string name="auto_safe_mode_read_failed">No se pudo leer el ajuste de modo seguro automático.</string>
+    <string name="auto_safe_mode_save_failed">No se pudo guardar el ajuste de modo seguro automático.</string>
 </resources>
