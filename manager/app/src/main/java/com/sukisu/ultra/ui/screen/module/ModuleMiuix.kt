@@ -29,6 +29,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -100,6 +101,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -916,6 +918,24 @@ private fun ModuleList(
     }
 }
 
+/** Small tag chip on a module card, in the style the inline META/ZYGISK tags already used. */
+@Composable
+private fun ModuleTagChip(text: String, containerColor: Color, contentColor: Color) {
+    Text(
+        text = text,
+        fontSize = 12.sp,
+        color = contentColor,
+        modifier = Modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(containerColor)
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+        fontWeight = FontWeight(750),
+        maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
 // Deliberately not called "modifier": it targets the drag handle, not the card root.
 @Suppress("ModifierParameter")
 @Composable
@@ -971,55 +991,57 @@ fun ModuleItem(
                         .weight(1f)
                         .padding(end = 4.dp)
                 ) {
+                    // Tag chips above the title, like FinaSU: id always, the rest
+                    // only when the module really has the feature.
+                    FlowRow(
+                        modifier = Modifier.padding(bottom = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        ModuleTagChip(
+                            text = module.id,
+                            containerColor = colorScheme.primaryContainer,
+                            contentColor = colorScheme.onPrimaryContainer,
+                        )
+                        if (module.hasWebUi) {
+                            ModuleTagChip(
+                                text = "WebUI",
+                                containerColor = secondaryContainer,
+                                contentColor = colorScheme.onSecondaryContainer,
+                            )
+                        }
+                        if (module.hasActionScript) {
+                            ModuleTagChip(
+                                text = stringResource(R.string.action),
+                                containerColor = secondaryContainer,
+                                contentColor = colorScheme.onSecondaryContainer,
+                            )
+                        }
+                        if (module.metamodule) {
+                            ModuleTagChip(
+                                text = "META",
+                                containerColor = colorScheme.primary,
+                                contentColor = colorScheme.onPrimary,
+                            )
+                        }
+                    }
                     SubcomposeLayout { constraints ->
                         val spacingPx = 6.dp.roundToPx()
                         var nameTextLayout: TextLayoutResult? = null
-                        val tagsPlaceable = if (module.metamodule || module.zygisk || module.suppressedByBuiltin) {
+                        val tagsPlaceable = if (module.zygisk || module.suppressedByBuiltin) {
                             subcompose("tags") {
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    if (module.metamodule) {
-                                        Text(
-                                            text = "META",
-                                            fontSize = 12.sp,
-                                            color = updateTint,
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(6.dp))
-                                                .background(updateBg)
-                                                .padding(horizontal = 6.dp, vertical = 2.dp),
-                                            fontWeight = FontWeight(750),
-                                            maxLines = 1,
-                                            softWrap = false
-                                        )
-                                    }
                                     if (module.zygisk) {
-                                        Text(
-                                            text = "ZYGISK",
-                                            fontSize = 12.sp,
-                                            color = updateTint,
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(6.dp))
-                                                .background(updateBg)
-                                                .padding(horizontal = 6.dp, vertical = 2.dp),
-                                            fontWeight = FontWeight(750),
-                                            maxLines = 1,
-                                            softWrap = false
-                                        )
+                                        ModuleTagChip("ZYGISK", updateBg, updateTint)
                                     }
                                     if (module.suppressedByBuiltin) {
-                                        Text(
-                                            text = stringResource(R.string.module_suppressed_by_builtin),
-                                            fontSize = 12.sp,
-                                            color = updateTint,
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(6.dp))
-                                                .background(updateBg)
-                                                .padding(horizontal = 6.dp, vertical = 2.dp),
-                                            fontWeight = FontWeight(750),
-                                            maxLines = 1,
-                                            softWrap = false
+                                        ModuleTagChip(
+                                            stringResource(R.string.module_suppressed_by_builtin),
+                                            updateBg,
+                                            updateTint,
                                         )
                                     }
                                 }

@@ -29,6 +29,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -145,6 +146,7 @@ import com.sukisu.ultra.ui.component.material.ExpressiveSwitch
 import com.sukisu.ultra.ui.component.material.SearchAppBar
 import com.sukisu.ultra.ui.component.material.SnackBarHost
 import com.sukisu.ultra.ui.component.material.TonalCard
+import com.sukisu.ultra.ui.component.module.ModuleLabel
 import com.sukisu.ultra.ui.component.statustag.StatusTag
 import com.sukisu.ultra.ui.theme.isBackgroundActive
 import com.sukisu.ultra.ui.theme.LocalModuleDescriptionMaxLines
@@ -950,6 +952,40 @@ private fun ModuleItem(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
+                    // Tag chips above the title, like FinaSU: id always, the rest
+                    // only when the module really has the feature.
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        ModuleLabel(
+                            text = module.id,
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                        if (module.hasWebUi) {
+                            ModuleLabel(
+                                text = "WebUI",
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            )
+                        }
+                        if (module.hasActionScript) {
+                            ModuleLabel(
+                                text = stringResource(R.string.action),
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            )
+                        }
+                        if (module.metamodule) {
+                            ModuleLabel(
+                                text = "META",
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                            )
+                        }
+                    }
+
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -1046,19 +1082,11 @@ private fun ModuleItem(
                 )
             }
 
-            if (module.metamodule || module.zygisk || module.suppressedByBuiltin) {
+            if (module.zygisk || module.suppressedByBuiltin) {
                 Row(
                     modifier = Modifier.padding(vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    if (module.metamodule) {
-                        StatusTag(
-                            "META",
-                            modifier = Modifier.padding(bottom = 4.dp),
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                            backgroundColor = MaterialTheme.colorScheme.primary
-                        )
-                    }
                     if (module.zygisk) {
                         StatusTag(
                             "ZYGISK",
@@ -1076,14 +1104,14 @@ private fun ModuleItem(
                         )
                     }
                 }
-                module.preinitWarning()?.let {
-                    StatusTag(
-                        stringResource(it),
-                        modifier = Modifier.padding(bottom = 4.dp),
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                        backgroundColor = MaterialTheme.colorScheme.errorContainer
-                    )
-                }
+            }
+            module.preinitWarning()?.let {
+                StatusTag(
+                    stringResource(it),
+                    modifier = Modifier.padding(bottom = 4.dp),
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    backgroundColor = MaterialTheme.colorScheme.errorContainer
+                )
             }
 
             Spacer(modifier = Modifier.height(8.dp))
