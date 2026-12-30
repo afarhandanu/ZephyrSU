@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Web
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -113,10 +114,15 @@ fun FlashScreenMaterial(
         floatingActionButton = {
             if (state.flashingStatus == FlashingStatus.SUCCESS) {
                 val isRebootAction = state.showRebootAction
+                val isWebUiAction = !isRebootAction && state.webUiModuleId != null
                 SmallExtendedFloatingActionButton(
                     onClick = {
                         if (!state.actionInProgress) {
-                            if (isRebootAction) actions.onReboot() else actions.onClose()
+                            when {
+                                isRebootAction -> actions.onReboot()
+                                isWebUiAction -> actions.onOpenWebUi()
+                                else -> actions.onClose()
+                            }
                         }
                     },
                     expanded = !state.actionInProgress,
@@ -125,13 +131,21 @@ fun FlashScreenMaterial(
                             CircularWavyProgressIndicator(modifier = Modifier.size(24.dp))
                         } else if (isRebootAction) {
                             Icon(Icons.Filled.Refresh, null)
+                        } else if (isWebUiAction) {
+                            Icon(Icons.Filled.Web, null)
                         } else {
                             Icon(Icons.Filled.Close, null)
                         }
                     },
                     text = {
                         Text(
-                            stringResource(if (isRebootAction) state.rebootLabelRes else R.string.close)
+                            stringResource(
+                                when {
+                                    isRebootAction -> state.rebootLabelRes
+                                    isWebUiAction -> R.string.webui
+                                    else -> R.string.close
+                                }
+                            )
                         )
                     },
                     modifier = Modifier.padding(

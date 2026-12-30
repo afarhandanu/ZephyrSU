@@ -5,8 +5,11 @@ import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sukisu.ultra.data.repository.ModuleRepositoryImpl
 import com.sukisu.ultra.ui.util.ModulePreflash
 import com.sukisu.ultra.ui.util.ModulePreflashResult
+import com.sukisu.ultra.ui.util.readModuleIdFromZip
+import com.sukisu.ultra.ui.util.selectHotInstalledWebUiModuleId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -28,6 +31,8 @@ data class FlashSessionState(
     val preflashResults: List<ModulePreflashResult> = emptyList(),
     val isPreflashInspecting: Boolean = false,
     val preflashError: Boolean = false,
+    /** Hot-installed module whose WebUI the success action opens, if any. */
+    val webUiModuleId: String? = null,
 )
 
 /**
@@ -82,6 +87,7 @@ class FlashViewModel(
     // left this flash, so a same-fingerprint start is a return, not a re-flash.
     private var sessionActive: Boolean = restored
     private var interrupted: Boolean = false
+    private var appContext: Context? = null
     private var flashJob: Job? = null
     private var preflashJob: Job? = null
 
@@ -113,6 +119,7 @@ class FlashViewModel(
             text = replaceUpstreamBanner(text),
             showRebootAction = savedStateHandle[KEY_SHOW_REBOOT] ?: false,
             flashingStatus = status,
+            webUiModuleId = savedStateHandle[KEY_WEBUI_MODULE],
         )
     }
 
@@ -127,6 +134,7 @@ class FlashViewModel(
         needModulePreflash: Boolean,
         context: Context,
     ) {
+        appContext = context.applicationContext
         val begin: Boolean
         val inspect: Boolean
         synchronized(lock) {
@@ -185,6 +193,7 @@ class FlashViewModel(
             savedStateHandle[KEY_STATUS] = FlashingStatus.FLASHING.name
             savedStateHandle[KEY_TEXT] = ""
             savedStateHandle[KEY_SHOW_REBOOT] = false
+            savedStateHandle.remove<String>(KEY_WEBUI_MODULE)
             _state.value = FlashSessionState(
                 jailbreakWarningPending = needJailbreakWarning,
                 preflashPending = needModulePreflash,
@@ -251,6 +260,7 @@ class FlashViewModel(
             savedStateHandle.remove<String>(KEY_STATUS)
             savedStateHandle.remove<String>(KEY_TEXT)
             savedStateHandle.remove<Boolean>(KEY_SHOW_REBOOT)
+            savedStateHandle.remove<String>(KEY_WEBUI_MODULE)
         }
     }
 
@@ -294,9 +304,32 @@ class FlashViewModel(
         }
         flashJob = viewModelScope.launch(Dispatchers.IO) {
             try {
+                // Capture module ids before installing: a successfully
+                // installed ZIP may be auto-deleted, and the WebUI offer
+                // below needs to know what was installed.
+                val installedModuleIds = if (flashIt is FlashIt.FlashModules) {
+                    appContext?.let { context ->
+                        flashIt.uris.mapNotNull { readModuleIdFromZip(context, it) }
+                    }.orEmpty()
+                } else {
+                    emptyList()
+                }
                 // Pre-flash backup snapshot; no-op unless the setting is enabled.
                 snapshotBeforeFlash(flashIt, onStdout = ::appendStdout)
                 val result = flashIt(flashIt, onStdout = ::appendStdout, onStderr = ::appendStderr)
+                // Hot install (success, no reboot needed): offer the last
+                // installed module's WebUI instead of only Close, like
+                // KernelSU-Next 580930094. Resolved before publishing the
+                // success status so the action never flashes Close first.
+                val webUiModuleId = if (
+                    result.code == 0 && !result.showReboot && installedModuleIds.isNotEmpty()
+                ) {
+                    ModuleRepositoryImpl().getModules().getOrNull()?.let { modules ->
+                        selectHotInstalledWebUiModuleId(installedModuleIds, modules)
+                    }
+                } else {
+                    null
+                }
                 synchronized(lock) {
                     if (result.code != 0) {
                         appendRawLocked("Error code: ${result.code}.\n ${result.err} Please save and check the log.\n")
@@ -308,8 +341,13 @@ class FlashViewModel(
                     }
                     val status =
                         if (result.code == 0) FlashingStatus.SUCCESS else FlashingStatus.FAILED
-                    _state.update { it.copy(flashingStatus = status) }
+                    _state.update { it.copy(flashingStatus = status, webUiModuleId = webUiModuleId) }
                     savedStateHandle[KEY_STATUS] = status.name
+                    if (webUiModuleId != null) {
+                        savedStateHandle[KEY_WEBUI_MODULE] = webUiModuleId
+                    } else {
+                        savedStateHandle.remove<String>(KEY_WEBUI_MODULE)
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -365,5 +403,6 @@ class FlashViewModel(
         const val KEY_STATUS = "flash_status"
         const val KEY_TEXT = "flash_text"
         const val KEY_SHOW_REBOOT = "flash_show_reboot"
+        const val KEY_WEBUI_MODULE = "flash_webui_module"
     }
 }

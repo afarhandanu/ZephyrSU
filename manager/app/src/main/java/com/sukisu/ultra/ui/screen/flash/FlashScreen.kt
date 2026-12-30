@@ -1,6 +1,8 @@
 package com.sukisu.ultra.ui.screen.flash
 
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -28,6 +30,7 @@ import com.sukisu.ultra.ui.UiMode
 import com.sukisu.ultra.ui.navigation3.LocalNavigator
 import com.sukisu.ultra.ui.navigation3.Route
 import com.sukisu.ultra.ui.util.isModulePreflashEnabled
+import com.sukisu.ultra.ui.util.moduleWebUiIntent
 import com.sukisu.ultra.ui.util.reboot
 import java.util.UUID
 
@@ -49,6 +52,9 @@ fun FlashScreen(flashIt: FlashIt, onBackEnabledChange: (Boolean) -> Unit) {
     val needModulePreflash = remember(flashIt) { flashIt is FlashIt.FlashModules && isModulePreflashEnabled(context) }
     val uiMode = LocalUiMode.current
     val snackbarHost = remember { SnackbarHostState() }
+    val webUILauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { }
     val backEnabled = session.flashingStatus != FlashingStatus.FLASHING
 
     SideEffect { onBackEnabledChange(backEnabled) }
@@ -101,6 +107,7 @@ fun FlashScreen(flashIt: FlashIt, onBackEnabledChange: (Boolean) -> Unit) {
         preflashResults = session.preflashResults,
         isPreflashInspecting = session.isPreflashInspecting,
         preflashError = session.preflashError,
+        webUiModuleId = session.webUiModuleId,
     )
     val actions = FlashScreenActions(
         onBack = dropUnlessResumed { if (backEnabled) navigator.pop() },
@@ -115,6 +122,9 @@ fun FlashScreen(flashIt: FlashIt, onBackEnabledChange: (Boolean) -> Unit) {
             }
         },
         onClose = dropUnlessResumed { navigator.pop() },
+        onOpenWebUi = dropUnlessResumed {
+            session.webUiModuleId?.let { webUILauncher.launch(moduleWebUiIntent(context, it)) }
+        },
         onConfirmJailbreakWarning = viewModel::confirmJailbreakWarning,
         onDismissJailbreakWarning = dropUnlessResumed { navigator.pop() },
         onConfirmPreflash = viewModel::confirmPreflash,
