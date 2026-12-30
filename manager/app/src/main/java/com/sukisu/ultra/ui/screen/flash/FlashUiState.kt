@@ -16,6 +16,8 @@ data class FlashUiState(
     val preflashResults: List<ModulePreflashResult> = emptyList(),
     val isPreflashInspecting: Boolean = false,
     val preflashError: Boolean = false,
+    /** When set, the success action opens this module's WebUI instead of Close. */
+    val webUiModuleId: String? = null,
 )
 
 @Immutable
@@ -24,6 +26,7 @@ data class FlashScreenActions(
     val onSaveLog: () -> Unit,
     val onReboot: () -> Unit,
     val onClose: () -> Unit = {},
+    val onOpenWebUi: () -> Unit = {},
     val onConfirmJailbreakWarning: () -> Unit,
     val onDismissJailbreakWarning: () -> Unit,
     val onConfirmPreflash: () -> Unit = {},

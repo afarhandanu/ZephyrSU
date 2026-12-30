@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Web
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -114,6 +115,7 @@ fun FlashScreenMiuix(
         floatingActionButton = {
             if (state.flashingStatus == FlashingStatus.SUCCESS) {
                 val isRebootAction = state.showRebootAction
+                val isWebUiAction = !isRebootAction && state.webUiModuleId != null
                 FloatingActionButton(
                     modifier = Modifier
                         .padding(
@@ -124,7 +126,11 @@ fun FlashScreenMiuix(
                         .border(0.05.dp, colorScheme.outline.copy(alpha = 0.5f), CircleShape),
                     onClick = {
                         if (!state.actionInProgress) {
-                            if (isRebootAction) actions.onReboot() else actions.onClose()
+                            when {
+                                isRebootAction -> actions.onReboot()
+                                isWebUiAction -> actions.onOpenWebUi()
+                                else -> actions.onClose()
+                            }
                         }
                     },
                     shadowElevation = 0.dp,
@@ -133,8 +139,18 @@ fun FlashScreenMiuix(
                             InfiniteProgressIndicator(color = colorScheme.onPrimary)
                         } else {
                             Icon(
-                                if (isRebootAction) Icons.Rounded.Refresh else Icons.Rounded.Close,
-                                if (isRebootAction) stringResource(id = state.rebootLabelRes) else stringResource(id = R.string.close),
+                                when {
+                                    isRebootAction -> Icons.Rounded.Refresh
+                                    isWebUiAction -> Icons.Rounded.Web
+                                    else -> Icons.Rounded.Close
+                                },
+                                stringResource(
+                                    id = when {
+                                        isRebootAction -> state.rebootLabelRes
+                                        isWebUiAction -> R.string.webui
+                                        else -> R.string.close
+                                    }
+                                ),
                                 Modifier.size(40.dp),
                                 tint = colorScheme.onPrimary
                             )

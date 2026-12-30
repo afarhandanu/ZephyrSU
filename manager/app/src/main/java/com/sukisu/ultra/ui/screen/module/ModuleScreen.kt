@@ -1,7 +1,6 @@
 package com.sukisu.ultra.ui.screen.module
 
 import android.Manifest
-import android.content.Intent
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -34,9 +33,8 @@ import com.sukisu.ultra.ui.screen.flash.FlashIt
 import com.sukisu.ultra.ui.screen.modulerepo.downloadFailureMessage
 import com.sukisu.ultra.ui.screen.scriptrun.ScriptRunArg
 import com.sukisu.ultra.ui.util.download
-import com.sukisu.ultra.ui.util.module.Shortcut
+import com.sukisu.ultra.ui.util.moduleWebUiIntent
 import com.sukisu.ultra.ui.viewmodel.ModuleViewModel
-import com.sukisu.ultra.ui.webui.WebUIActivity
 
 @RequiresApi(Build.VERSION_CODES.Q)
 @Composable
@@ -179,12 +177,7 @@ fun ModulePager(
             viewModel.commitManualOrder()
         },
         onOpenWebUi = { module ->
-            webUILauncher.launch(
-                Intent(context, WebUIActivity::class.java)
-                    .setData(
-                        Shortcut.buildShortcutUri(module.id, ShortcutType.WebUI)
-                    )
-            )
+            webUILauncher.launch(moduleWebUiIntent(context, module.id))
         },
         onToggleModule = { module ->
             viewModel.toggleModule(module)
